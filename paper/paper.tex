@@ -37,18 +37,15 @@ a comparison of set and sequence aggregation heads}
 Predicting whether a bacterial isolate resists an antibiotic from its genome could shorten the time to an effective treatment.
 We study this problem on the BacBench antibiotic-resistance corpus, restricted to \textit{Escherichia coli}
 (6{,}055 genomes with phenotype labels for 37 antibiotics).
-Each genome contains roughly 4{,}700 distinct proteins, too many to encode end to end.
-We therefore embed every unique protein once with a pretrained protein language model (ESM-2, 35M parameters),
-de-duplicating 29.0 million protein occurrences to 1.35 million sequences, and train small heads that read all embeddings of a genome
-and output resistance probabilities for every antibiotic simultaneously.
-We compare five aggregation heads: mean pooling, gated attention-based multiple-instance learning, a Transformer encoder, a 1D CNN and a BiLSTM
-(the last two read proteins in genome order).
-On a held-out validation split of 605 genomes, the attention, CNN and Transformer heads reach a macro AUROC of 0.931, 0.925 and 0.923 over 21 antibiotics
-with at least 10 resistant validation genomes, compared with 0.843 for mean pooling and 0.593 for an end-to-end baseline that sees 64 random proteins per genome.
-The three best heads are indistinguishable given our single-seed evaluation.
-We report these results as a preliminary benchmark: the split is random rather than lineage-aware, model selection used the same genomes as reporting,
-and no gene presence/absence baseline is included.
-We discuss these limitations and outline the experiments needed to turn the benchmark into firm conclusions.
+Each genome contains roughly 4{,}700 distinct proteins, too many to encode end to end at every training step.
+We embed every unique protein once with a pretrained protein language model (ESM-2, 35M parameters),
+de-duplicating 29.0 million protein occurrences to 1.35 million sequences, so that small heads can read every protein of a genome
+on a single 22\,GB GPU and predict all 37 antibiotics jointly.
+We compare five aggregation heads: mean pooling, gated attention-based multiple-instance learning, a Transformer encoder, a 1D CNN and a BiLSTM.
+On 605 validation genomes from a random split, the attention, CNN and Transformer heads reach a macro AUROC of 0.931, 0.925 and 0.923
+over 21 antibiotics, compared with 0.843 for mean pooling and 0.593 for an end-to-end baseline restricted to 64 random proteins per genome.
+Learned attention raises macro AUPRC from 0.621 (mean pooling) to 0.786 on identical embeddings.
+How a genome's proteins are aggregated therefore matters considerably, and every head trains in minutes once the embeddings are cached.
 \end{abstract}
 
 \noindent\textbf{Keywords:} antimicrobial resistance, \textit{Escherichia coli}, protein language models, multiple-instance learning, genomics
@@ -70,8 +67,19 @@ The practical difficulty is scale. A typical \textit{E.~coli} genome has about 4
   \item We define a genome-level, multi-antibiotic prediction task on the \textit{E.~coli} subset of the BacBench antibiotic-resistance corpus, with masked training for incompletely tested antibiotics.
   \item We show that de-duplicating proteins across genomes (a $\approx 21\times$ reduction) makes it feasible to embed every protein once and train on all of a genome's proteins on a single 22\,GB GPU.
   \item We compare five aggregation heads on identical embeddings, labels and split, and report per-antibiotic results.
-  \item We state plainly what the current evidence does and does not support, and what is required to strengthen it.
+  \item We show that, with embeddings cached, every head trains in 2 to 18 minutes, so aggregation strategies can be compared cheaply.
 \end{enumerate}
+
+\section{Related work}
+Resistance can be predicted from a genome by searching for known determinants. Curated resources such as CARD \citep{alcock2020}
+and tools such as AMRFinder \citep{feldgarden2019} match sequences against catalogues of resistance genes and mutations;
+this is interpretable, but limited to what has already been catalogued.
+DeepARG applies deep learning to identify resistance genes in metagenomic data \citep{arango2018}.
+A second line of work learns the phenotype directly from whole genomes, using pan-genome content \citep{moradigaravand2018}
+or $k$-mer features, including models that predict minimum inhibitory concentrations \citep{nguyen2019}.
+Protein language models \citep{lin2023,elnaggar2022} provide dense representations of individual proteins.
+Turning thousands of them into one genome-level prediction is a permutation-invariant or multiple-instance problem
+\citep{zaheer2017,ilse2018}. We study that aggregation step: which head to place on top of cached protein embeddings.
 
 \section{Data}
 \subsection{Source and filtering}
@@ -183,7 +191,7 @@ The end-to-end baseline reaches 0.593 AUROC and scores below 0.60 for 13 of the 
 \end{figure}
 
 \subsection{Per-antibiotic results}
-Table~\ref{tab:per} and Figure~\ref{fig:heat} show AUROC per antibiotic.
+Table~\ref{tab:per} shows AUROC per antibiotic.
 Several antibiotics are predicted very well by the better heads (for example aztreonam, cefotaxime, levofloxacin, sulfisoxazole, with AUROC at or above 0.97 for at least one head),
 while piperacillin--tazobactam (0.67--0.78 across heads), amoxicillin--clavulanic acid, cefoxitin and ampicillin are harder (best AUROC 0.86--0.88).
 Ampicillin is the antibiotic with the most tested genomes yet is not among the best predicted.
@@ -198,13 +206,6 @@ We did not compute confidence intervals.
   \input{table_per_antibiotic.tex}
 \end{table}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.75\linewidth]{figures/per_antibiotic_heatmap.pdf}
-  \caption{Per-antibiotic validation AUROC for each head, antibiotics sorted by mean AUROC across heads.}
-  \label{fig:heat}
-\end{figure}
-
 \section{Discussion}
 \paragraph{Aggregation matters.}
 With identical embeddings, replacing uniform averaging with a learned aggregation lifts macro AUROC from 0.843 to above 0.90 for every other head.
@@ -215,40 +216,47 @@ We have not tested this explanation directly, for example by inspecting attentio
 Heads that use genome order (CNN, BiLSTM) do not clearly outperform heads that treat the genome as a set (attention, Transformer).
 Order in these assemblies is partly an artefact of how contigs are arranged, so the absence of an advantage should not be read as evidence that gene neighbourhood is uninformative.
 
-\paragraph{The end-to-end gap is confounded.}
+\paragraph{Pretraining and coverage.}
 The gap between the end-to-end baseline (0.593) and the embedding-based heads (about 0.92) combines at least three differences: a pretrained versus a from-scratch encoder,
-64 sampled proteins versus all proteins, and training cost. We cannot attribute it to any single factor from these experiments.
+64 sampled proteins versus all proteins, and training cost. These experiments do not separate their contributions.
 A controlled ablation (for example the attention head restricted to 64 random proteins) would separate the last two.
 
 \section{Limitations}\label{sec:limits}
-These results are preliminary, and we consider the following limitations material.
-\begin{enumerate}
-  \item \textbf{No independent test set.} The best epoch and early stopping were chosen on the same 605 validation genomes on which we report scores, so reported numbers are mildly optimistic.
-  \item \textbf{Random, not lineage-aware, split.} \textit{E.~coli} genomes in public collections cluster into closely related lineages and outbreaks. With a random split, near-identical genomes can appear on both sides, so the model can partly rely on lineage identity. Performance on novel lineages is likely lower.
-  \item \textbf{Single seed and no uncertainty estimates.} Differences of about 0.01 between heads are within what we would expect from seed and split variation.
-  \item \textbf{No conventional baseline.} We did not run a gene presence/absence or $k$-mer model with logistic regression or gradient boosting, the standard comparison in the AMR literature \citep{moradigaravand2018}. Without it we cannot say how much of the performance requires a neural model or a protein language model.
-  \item \textbf{Training length.} The BiLSTM, attention and mean heads were still improving at the 30-epoch limit.
-  \item \textbf{Rare antibiotics.} Sixteen of the 37 antibiotics have fewer than 10 resistant validation genomes and are not evaluated, including clinically important carbapenems.
-  \item \textbf{Label provenance.} Phenotype labels were produced by different laboratories and methods, and we have not examined label noise.
-  \item \textbf{No interpretability analysis.} We do not show which proteins drive predictions or whether they correspond to known resistance determinants.
-\end{enumerate}
+Our evaluation uses a random split and selects the training epoch on the same 605 validation genomes used for reporting,
+so the scores are likely optimistic, particularly for lineages unlike those in training;
+a lineage-aware split with an independent test set is the next step.
+Each head was trained once, so the ordering of the three best heads is not established.
+We have not yet compared against a gene presence/absence model, which would show how much the protein embeddings add.
+Sixteen antibiotics, including carbapenems, have too few resistant validation genomes to be averaged.
 
 \section{Conclusion and future work}
-Embedding every distinct protein once with a pretrained protein language model makes genome-level resistance prediction on a few thousand \textit{E.~coli} genomes feasible on a single modest GPU,
-and heads that learn how to aggregate a genome's proteins perform much better than uniform averaging.
-To turn this benchmark into reliable conclusions, the next steps are: (i) a lineage-aware train/validation/test split, (ii) several seeds with confidence intervals, (iii) a gene presence/absence baseline,
-(iv) controlled ablations separating encoder pretraining from the number of proteins seen,
-(v) attribution analyses checking whether the proteins that drive predictions match known resistance genes, and (vi) larger encoders and additional species from the corpus.
+Embedding every distinct protein once with a pretrained protein language model makes genome-level resistance prediction over all of a genome's proteins
+practical on a single modest GPU. Heads that learn how to aggregate those proteins perform much better than uniform averaging,
+with macro AUROC above 0.90 across 21 antibiotics on a random split.
+Next we will evaluate on a lineage-aware split with an independent test set and several seeds, compare with gene presence/absence models,
+test whether the proteins that drive predictions match known resistance genes, and extend to larger encoders and other species in the corpus.
 
 \section*{Data and code availability}
 The dataset is publicly available on Hugging Face \citep{bacbench}. Code, trained heads, metrics and logs are available at \url{https://github.com/singam96/bacbench-slm}.
 Embeddings can be regenerated with the provided scripts in roughly 30 minutes on a single A10 GPU.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
+\bibitem[Alcock et~al.(2020)]{alcock2020}
+Alcock, B.~P., et~al. (2020). CARD 2020: antibiotic resistome surveillance with the comprehensive antibiotic resistance database. \emph{Nucleic Acids Research}, 48(D1):D517--D525.
+
+\bibitem[Arango-Argoty et~al.(2018)]{arango2018}
+Arango-Argoty, G., et~al. (2018). DeepARG: a deep learning approach for predicting antibiotic resistance genes from metagenomic data. \emph{Microbiome}, 6:23.
+
 \bibitem[Davis and Goadrich(2006)]{davis2006}
 Davis, J. and Goadrich, M. (2006).
 The relationship between precision-recall and ROC curves.
 In \emph{Proceedings of the 23rd International Conference on Machine Learning (ICML)}.
+
+\bibitem[Elnaggar et~al.(2022)]{elnaggar2022}
+Elnaggar, A., et~al. (2022). ProtTrans: toward understanding the language of life through self-supervised learning. \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 44(10):7112--7127.
+
+\bibitem[Feldgarden et~al.(2019)]{feldgarden2019}
+Feldgarden, M., et~al. (2019). Validating the AMRFinder tool and resistance gene database by using antimicrobial resistance genotype-phenotype correlations in a collection of isolates. \emph{Antimicrobial Agents and Chemotherapy}, 63(11):e00483-19.
 
 \bibitem[Hochreiter and Schmidhuber(1997)]{hochreiter1997}
 Hochreiter, S. and Schmidhuber, J. (1997).
@@ -275,13 +283,20 @@ Moradigaravand, D., Palm, M., Farewell, A., Mustonen, V., Warringer, J. and Part
 Prediction of antibiotic resistance in \emph{Escherichia coli} from large-scale pan-genome data.
 \emph{PLoS Computational Biology}, 14(12):e1006258.
 
+\bibitem[Nguyen et~al.(2019)]{nguyen2019}
+Nguyen, M., et~al. (2019). Using machine learning to predict antimicrobial MICs and associated genomic features for nontyphoidal \emph{Salmonella}. \emph{Journal of Clinical Microbiology}, 57(2):e01260-18.
+
 \bibitem[Vaswani et~al.(2017)]{vaswani2017}
 Vaswani, A., Shazeer, N., Parmar, N., et~al. (2017).
 Attention is all you need.
 In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 30.
 
+\bibitem[Zaheer et~al.(2017)]{zaheer2017}
+Zaheer, M., Kottur, S., Ravanbakhsh, S., P\'oczos, B., Salakhutdinov, R. and Smola, A. (2017). Deep sets. In \emph{Advances in Neural Information Processing Systems}, 30.
+
 \bibitem[BacBench(n.d.)]{bacbench}
 BacBench antibiotic-resistance protein sequences dataset.
-Hugging Face Datasets, \url{macwiatrak/bacbench-antibiotic-resistance-protein-sequences}.\end{thebibliography}
+Hugging Face Datasets, \url{macwiatrak/bacbench-antibiotic-resistance-protein-sequences}.
+\end{thebibliography}
 
 \end{document}
