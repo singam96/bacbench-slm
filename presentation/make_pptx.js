@@ -6,6 +6,8 @@ const path = require("path");
 
 const OUT = process.argv[2] || "slides.pptx";
 const SUMMARY = require("../results/v2/summary/summary.json");
+const FUSE_C = require("../results/v2/fusion/summary_card_logreg.json");
+const FUSE3 = require("../results/v2/fusion3/summary.json");
 const MAC = (k, m, f) => SUMMARY.macro[`${k}/${m}`][f][0].toFixed(3);
 const IMG = (n) => path.join(__dirname, "img", n);
 
@@ -14,7 +16,7 @@ const CONF = "[Conference name]";
 const PAPER_ID = "[Paper ID]";
 const SESSION = ["Session No. [   ]", "Track: [   ]", "[Date]"];
 const SHORT = "Genome-level AMR prediction from protein embeddings";
-const TOTAL = 22;
+const TOTAL = 23;
 
 // ---------- theme ----------
 const C = {
@@ -323,6 +325,31 @@ function heading(s, text, x, y, w) {
   ], { x: 8.0, y: 1.85, w: 4.9, h: 5.1 }, { size: 15, gap: 8 });
 }
 
+// ============ Fusion ============
+{
+  const s = content("Experimental Results");
+  heading(s, "Do the embeddings add to gene content?", 0.7, 1.25, 11.9);
+  const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
+  const data = [
+    ["Presence/absence alone", "0.954", "0.872", "0.890", "0.781"],
+    ["CARD genes alone", "0.951", "0.874", "0.907", "0.819"],
+    ["Attention + CARD genes", "0.964", "0.896", "0.930", "0.834"],
+    ["Presence/absence + CARD genes (no embeddings)", "0.972", "0.923", "0.930", "0.841", true],
+    ["... plus attention head", "0.972", "0.923", "0.935", "0.848"]
+  ];
+  const rows = [
+    [hd("Method (mean of 3 seeds)"), hd("Random split", "center", { colspan: 2 }), hd("Lineage-aware", "center", { colspan: 2 })],
+    [hd(""), hd("AUROC", "center"), hd("AUPRC", "center"), hd("AUROC", "center"), hd("AUPRC", "center")],
+    ...data.map((r) => [{ text: r[0], options: { bold: !!r[5] } }, ...r.slice(1, 5).map((v) => ({ text: v, options: { align: "center", bold: !!r[5] } }))]),
+  ];
+  s.addTable(rows, { x: 0.9, y: 1.8, w: 11.5, colW: [5.1, 1.6, 1.6, 1.6, 1.6], fontSize: 16, fontFace: BODY, color: C.ink, border: { type: "solid", pt: 0.75, color: "C9D1D9" }, rowH: 0.42, valign: "middle" });
+  addBullets(s, [
+    ["Fusing a head with a gene-content model helps ", "(+0.014 to +0.023 AUROC over CARD genes alone)"],
+    ["But fusing the two gene-content models helps as much, ", "with no embeddings"],
+    "Adding a head on top changes AUROC by -0.001 to +0.005 and helps in only 3 of 18 comparisons",
+  ], { x: 0.9, y: 5.25, w: 11.5, h: 1.7 }, { size: 16, gap: 6 });
+}
+
 // ============ 16. Key observations ============
 {
   const s = content("Experimental Results");
@@ -331,8 +358,8 @@ function heading(s, text, x, y, w) {
     ["Aggregation matters: ", `learned heads reach macro AUROC ${MAC("random", "cnn", "test_auroc")}-${MAC("random", "transformer", "test_auroc")} against ${MAC("random", "mean", "test_auroc")} for mean pooling`],
     ["Random splits are optimistic: ", `attention falls from ${MAC("random", "attn", "test_auroc")} to ${MAC("lineage", "attn", "test_auroc")} AUROC on the lineage-aware split`],
     ["Gene content wins: ", `presence/absence reaches ${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")} AUROC (random / lineage), ahead of attention in all 3 seeds on the random split`],
+    ["Embeddings add nothing reliable: ", `gene-content fusion reaches ${FUSE_C["random/exact"].fused_tuned.auroc[0].toFixed(3)} / ${FUSE_C["lineage/exact"].fused_tuned.auroc[0].toFixed(3)}; adding a head does not help`],
     ["Where attention helps: ", "it ranks aminoglycoside genes at the top; for other drugs the known gene is mid-list"],
-    ["Set versus order: ", "the set heads (attention, Transformer) are at least as good as the CNN and clearly better than the BiLSTM"],
   ], { x: 0.7, y: 1.95, w: 11.9, h: 5.0 }, { size: 18, gap: 10 });
 }
 
@@ -365,9 +392,10 @@ function heading(s, text, x, y, w) {
   addBullets(s, [
     ["Embedding each distinct protein once ", "makes genome-level resistance prediction over all proteins practical on one 24 GB GPU"],
     ["Learned aggregation clearly beats averaging; ", `attention, Transformer and CNN are indistinguishable (AUROC ${MAC("random", "attn", "test_auroc")}-${MAC("random", "transformer", "test_auroc")} random, ${MAC("lineage", "cnn", "test_auroc")}-${MAC("lineage", "transformer", "test_auroc")} lineage-aware)`],
-    ["Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, ", `a logistic regression on gene presence/absence is stronger (${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")})`],
+    ["Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, ", `gene presence/absence is stronger (${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")})`],
+    ["Fusing two gene-content models gives the best scores ", `(${FUSE_C["random/exact"].fused_tuned.auroc[0].toFixed(3)} / ${FUSE_C["lineage/exact"].fused_tuned.auroc[0].toFixed(3)}); embeddings add nothing reliable on top`],
     ["The attention head recovers aminoglycoside resistance genes, ", "where its predictions are interpretable"],
-  ], { x: 0.7, y: 1.5, w: 11.9, h: 4.8 }, { size: 20, gap: 14 });
+  ], { x: 0.7, y: 1.5, w: 11.9, h: 4.8 }, { size: 19, gap: 12 });
   s.addText("Code and results: github.com/singam96/bacbench-slm", { isTextBox: true, x: 0.7, y: 6.4, w: 11.9, h: 0.4, fontSize: 14, color: C.grey, fontFace: "Consolas", margin: 0 });
 }
 

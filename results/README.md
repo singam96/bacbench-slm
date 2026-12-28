@@ -36,6 +36,21 @@ Caveats: several random-split runs reach the 30-epoch cap; the lineage split is 
 CARD homolog models miss point mutations; proteins are truncated at 512 aa (`embed_long.py`, a 1,024-aa
 re-embedding script, was written but not run).
 
+## Fusion tests (does an embedding head add to gene content?)
+
+Late fusion (`amr_head_scores.py` -> `amr_fusion.py`, `amr_fusion3.py`; summaries via `aggregate_fusion.py`, `aggregate_fusion3.py`):
+per-antibiotic z-scored scores mixed linearly, weights picked on validation macro AUPRC, test scored once.
+Head logits are in `v2/head_scores/`, baseline scores in `v2/baselines/*_scores.npz`, fusion outputs in `v2/fusion/` and `v2/fusion3/`.
+
+| Test macro (mean of 3 seeds) | Random AUROC / AUPRC | Lineage AUROC / AUPRC |
+|---|---|---|
+| Presence/absence alone | 0.954 / 0.872 | 0.890 / 0.781 |
+| Presence/absence + CARD genes (no embeddings) | 0.972 / 0.923 | 0.930 / 0.841 |
+| Attention + CARD genes | 0.964 / 0.896 | 0.930 / 0.834 |
+
+Finding: head + one gene-content model beats that model alone, but fusing the two gene-content models gains as much, and adding a head
+to the two gene-content models changes AUROC by -0.001 to +0.005 (better in 3 of 18 seed-by-head comparisons). No reliable gain from embeddings.
+
 ## Superseded: the original single-seed run (files directly in `results/`)
 
 Kept for history. It used one random split with early stopping and reporting on the same 605 validation

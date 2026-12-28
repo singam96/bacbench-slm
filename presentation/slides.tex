@@ -364,6 +364,34 @@
   \end{columns}
 \end{frame}
 
+% ============ Fusion ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \centering
+  \textbf{Do the embeddings add to gene content?}\\[0.2cm]
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Random split} & \multicolumn{2}{c}{Lineage-aware} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Method (mean of 3 seeds) & AUROC & AUPRC & AUROC & AUPRC \\
+    \midrule
+    Presence/absence alone & 0.954 & 0.872 & 0.890 & 0.781 \\
+    CARD genes alone & 0.951 & 0.874 & 0.907 & 0.819 \\
+    Attention + CARD genes & 0.964 & 0.896 & 0.930 & 0.834 \\
+    \textbf{Presence/absence + CARD genes (no embeddings)} & 0.972 & 0.923 & 0.930 & 0.841 \\
+    ... plus attention head & 0.972 & 0.923 & 0.935 & 0.848 \\
+    \bottomrule
+  \end{tabular}\\[0.2cm]
+  \begin{flushleft}\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Fusing a head with a gene-content model \textbf{helps} (+0.014 to +0.023 AUROC over CARD genes alone)
+    \item But fusing the \textbf{two gene-content models} helps as much, with no embeddings
+    \item Adding a head on top changes AUROC by -0.001 to +0.005 and helps in only 3 of 18 comparisons
+  \end{itemize}
+  \end{flushleft}
+\end{frame}
+
 % ============ 16. Key observations ============
 \begin{frame}{Experimental Results}
   \framesubtitle{}
@@ -372,8 +400,8 @@
     \item \textbf{Aggregation matters:} learned heads reach macro AUROC 0.911--0.920 against 0.815 for mean pooling
     \item \textbf{Random splits are optimistic:} attention falls from 0.918 to 0.862 AUROC on the lineage-aware split
     \item \textbf{Gene content wins:} presence/absence reaches 0.954 / 0.890 AUROC (random / lineage), ahead of attention in all 3 seeds on the random split
+    \item \textbf{Embeddings add nothing reliable:} gene-content fusion reaches 0.972 / 0.930; adding a head does not help
     \item \textbf{Where attention helps:} it ranks aminoglycoside genes at the top; for other drugs the known gene is mid-list
-    \item \textbf{Set versus order:} the set heads (attention, Transformer) are at least as good as the CNN and clearly better than the BiLSTM
   \end{itemize}
 \end{frame}
 
@@ -403,7 +431,8 @@
   \begin{itemize}\setlength{\itemsep}{0.4em}
     \item Embedding each distinct protein once makes genome-level resistance prediction over \textbf{all} proteins practical on one 24\,GB GPU
     \item Learned aggregation clearly beats averaging; attention, Transformer and CNN are indistinguishable (AUROC 0.918--0.920 random, 0.835--0.870 lineage-aware)
-    \item Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, a \textbf{logistic regression on gene presence/absence is stronger} (0.954 / 0.890)
+    \item Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, \textbf{gene presence/absence is stronger} (0.954 / 0.890)
+    \item Fusing two gene-content models gives the best scores (0.972 / 0.930); \textbf{embeddings add nothing reliable} on top
     \item The attention head recovers \textbf{aminoglycoside} resistance genes, where its predictions are interpretable
   \end{itemize}
   \vspace{0.2cm}

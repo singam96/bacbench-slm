@@ -40,6 +40,21 @@ gentamicin / tobramycin / streptomycin vs chance <0.01) but not other classes. T
 `results/v2/summary/` all derive from `results/v2/summary/summary.json`. The old single-seed numbers
 (0.931 attention etc.) came from a protocol that reported on the early-stopping set; do not quote them.
 
+## Fusion tests (does an embedding head add to gene content?)
+
+Late fusion (`amr_head_scores.py` -> `amr_fusion.py`, `amr_fusion3.py`; summaries via `aggregate_fusion.py`, `aggregate_fusion3.py`):
+per-antibiotic z-scored scores mixed linearly, weights picked on validation macro AUPRC, test scored once.
+Head logits are in `v2/head_scores/`, baseline scores in `v2/baselines/*_scores.npz`, fusion outputs in `v2/fusion/` and `v2/fusion3/`.
+
+| Test macro (mean of 3 seeds) | Random AUROC / AUPRC | Lineage AUROC / AUPRC |
+|---|---|---|
+| Presence/absence alone | 0.954 / 0.872 | 0.890 / 0.781 |
+| Presence/absence + CARD genes (no embeddings) | 0.972 / 0.923 | 0.930 / 0.841 |
+| Attention + CARD genes | 0.964 / 0.896 | 0.930 / 0.834 |
+
+Finding: head + one gene-content model beats that model alone, but fusing the two gene-content models gains as much, and adding a head
+to the two gene-content models changes AUROC by -0.001 to +0.005 (better in 3 of 18 seed-by-head comparisons). No reliable gain from embeddings.
+
 ## How the AMR pipeline works
 
 ```
@@ -145,7 +160,7 @@ mean ~2 min. For the raw-seq BiLSTM and Transformer only a 60-batch probe exists
 | Step | Why |
 |---|---|
 | Re-embed with a 1,024-aa window (`embed_long.py`) and retrain the heads | tests whether truncation hurts resistance genes |
-| Combine embeddings with presence/absence features | the two are complementary in principle |
+| Jointly trained combined model (embeddings + gene features) | late fusion showed no reliable gain from the heads; a joint model might still differ |
 | Phylogeny-based split, other species | stronger generalisation test |
 
 ## Verification commands

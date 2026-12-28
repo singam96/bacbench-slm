@@ -105,6 +105,10 @@ def score_rows(scores: np.ndarray, labels: np.ndarray, idx: np.ndarray, antibiot
 _G = {}
 
 
+def _init(x, labels, train, evals, max_weight):
+    _G.update(x=x, labels=labels, train=train, evals=evals, max_weight=max_weight)
+
+
 def _fit_one(args):
     j, lams = args
     x, labels, train, evals, max_weight = _G["x"], _G["labels"], _G["train"], _G["evals"], _G["max_weight"]
@@ -120,8 +124,8 @@ def _fit_one(args):
 
 
 def run_logreg(x, labels, train, val, test, antibiotics, lams, min_pos, max_weight, procs):
-    _G.update(x=x, labels=labels, train=train, evals={"val": val, "test": test}, max_weight=max_weight)
-    with mp.get_context("fork").Pool(procs) as pool:
+    ctx = mp.get_context("fork" if "fork" in mp.get_all_start_methods() else "spawn")
+    with ctx.Pool(procs, initializer=_init, initargs=(x, labels, train, {"val": val, "test": test}, max_weight)) as pool:
         res = dict(pool.imap_unordered(_fit_one, [(j, lams) for j in range(len(antibiotics))]))
     best, per_lam = None, {}
     for lam in lams:
@@ -131,8 +135,10 @@ def run_logreg(x, labels, train, val, test, antibiotics, lams, min_pos, max_weig
         if best is None or macro["auprc"] > per_lam[best]:
             best = lam
     out = {}
+    run_logreg.scores = {}
     for k, idx in (("val", val), ("test", test)):
         s = np.stack([res[j][best][k] for j in range(len(antibiotics))], axis=1)
+        run_logreg.scores[k] = s
         out[k] = score_rows(s, labels, idx, antibiotics, min_pos)
     return out, best, per_lam
 
@@ -204,6 +210,7 @@ def main() -> None:
         lams = [1.0, 10.0, 100.0] if a.features == "exact" else [0.1, 1.0, 10.0]
         out, lam, per_lam = run_logreg(x, labels, train, val, test, antibiotics, lams, a.min_positives_eval,
                                        a.max_pos_weight, a.procs)
+        np.savez_compressed(a.out.replace(".json", "_scores.npz"), val=run_logreg.scores["val"], test=run_logreg.scores["test"])
         result.update({"lambda": lam, "val_auprc_by_lambda": {str(k): v for k, v in per_lam.items()},
                        "n_features": int(x.shape[1])})
     for k in ("val", "test"):
