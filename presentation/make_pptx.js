@@ -6,9 +6,11 @@ const path = require("path");
 
 const OUT = process.argv[2] || "slides.pptx";
 const SUMMARY = require("../results/v2/summary/summary.json");
-const FUSE_C = require("../results/v2/fusion/summary_card_logreg.json");
-const FUSE3 = require("../results/v2/fusion3/summary.json");
-const MAC = (k, m, f) => SUMMARY.macro[`${k}/${m}`][f][0].toFixed(3);
+const FUSE_C = require("../results/v3/fusion/summary_card_logreg.json");
+const FUSE3 = require("../results/v3/fusion3/summary.json");
+const V3 = require("../results/v3/seeds_summary.json");
+const TUNED = ["attn", "cnn", "exact", "card_logreg"];
+const MAC = (k, m, f) => TUNED.includes(m) ? V3[`${k}/${f.replace("test_", "")}`].mean_sd[m][0].toFixed(3) : SUMMARY.macro[`${k}/${m}`][f][0].toFixed(3);
 const IMG = (n) => path.join(__dirname, "img", n);
 
 // ---------- placeholders (edit these) ----------
@@ -156,7 +158,7 @@ function heading(s, text, x, y, w) {
   addBullets(s, [
     "Define a genome-level, multi-antibiotic prediction task on the E. coli subset of BacBench, with masked training for antibiotics a genome was not tested against",
     ["Make it feasible to read all proteins of a genome: ", "embed each distinct protein once (about 21x fewer sequences) on a single 24 GB GPU"],
-    ["Compare five aggregation heads ", "(mean, attention, Transformer, CNN, BiLSTM) on identical embeddings, labels and one training budget, with 3 seeds and a held-out test set"],
+    ["Compare five aggregation heads ", "(mean, attention, Transformer, CNN, BiLSTM) on identical embeddings and labels with a held-out test set; the two best heads are tuned and run with 10 seeds"],
     ["Test them on a random and a lineage-aware split, ", "against gene presence/absence and CARD baselines"],
     "Check whether the attention head finds known resistance genes",
   ], { x: 0.7, y: 1.5, w: 11.9, h: 5.3 }, { size: 22, gap: 16 });
@@ -172,7 +174,7 @@ function heading(s, text, x, y, w) {
     "Label per antibiotic: resistant, susceptible or untested",
     ["29.0 M ", "protein occurrences reduce to 1.35 M distinct sequences"],
     "About 4,758 distinct proteins per genome (max 5,818)",
-    "80/10/10 train/validation/test, random or lineage-aware, 3 seeds each",
+    "80/10/10 train/validation/test, random or lineage-aware, 10 seeds each",
   ], { x: 0.7, y: 1.95, w: 7.3, h: 4.9 }, { size: 18, gap: 10 });
   const tiles = [["6,055", "labelled genomes", C.paleBrand, C.dark], ["37", "antibiotics", "FBEFD0", "9A6A00"], ["21x", "fewer unique proteins", "FADFCB", C.orange]];
   tiles.forEach((t, i) => {
@@ -267,7 +269,7 @@ function heading(s, text, x, y, w) {
     "Masked binary cross-entropy over tested (genome, antibiotic) pairs",
     "Per-antibiotic positive weight w = clip(N\u207B / N\u207A, 1, 10)",
     "AdamW, lr 1e-3, weight decay 0.01",
-    "Batch of 16 genomes, at most 30 epochs, same budget for every head",
+    "Batch of 16 genomes; attention and CNN: 60 epochs, tuned (attention lr 1e-3, CNN lr 3e-4); other heads: 30 epochs",
     "Early stopping (patience 8) on validation macro AUPRC; test scored once",
   ], { x: 0.7, y: 1.95, w: 5.8, h: 4.9 }, { size: 18, gap: 10 });
   heading(s, "Evaluation", 7.0, 1.35, 5.6);
@@ -275,39 +277,39 @@ function heading(s, text, x, y, w) {
     ["AUROC and AUPRC ", "per antibiotic on its tested test genomes"],
     "AUPRC reported alongside AUROC because most antibiotics are imbalanced",
     "Macro average over antibiotics with 10 or more resistant test genomes",
-    "Mean and sd over 3 seeds; paired differences to attention; bootstrap intervals",
+    "Mean and sd over 10 seeds (3 for untuned heads); paired differences per seed; bootstrap intervals",
   ], { x: 7.0, y: 1.95, w: 5.6, h: 4.9 }, { size: 18, gap: 10 });
 }
 
 // ============ 13. Results table ============
 {
   const s = content("Experimental Results");
-  s.addText("Table I: Macro test performance (mean over 3 seeds)", { isTextBox: true, x: 0.7, y: 1.3, w: 11.9, h: 0.5, align: "center", fontSize: 20, bold: true, color: C.dark, fontFace: BODY, margin: 0 });
+  s.addText("Table I: Macro test performance (mean over 10 seeds; † 3 seeds, 30 epochs)", { isTextBox: true, x: 0.7, y: 1.3, w: 11.9, h: 0.5, align: "center", fontSize: 20, bold: true, color: C.dark, fontFace: BODY, margin: 0 });
   const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
   const cell = (t, o = {}) => ({ text: t, options: o });
   const row = (label, m, o = {}) => [cell(label, o), ...["random", "lineage"].flatMap((k) => [cell(MAC(k, m, "test_auroc"), { align: "center", ...o }), cell(MAC(k, m, "test_auprc"), { align: "center", ...o })])];
   const rows = [
     [hd("Method"), hd("Random split", "center", { colspan: 2 }), hd("Lineage-aware split", "center", { colspan: 2 })],
     [hd(""), hd("AUROC", "center"), hd("AUPRC", "center"), hd("AUROC", "center"), hd("AUPRC", "center")],
-    row("Attention (gated MIL)", "attn"), row("1D CNN", "cnn"), row("Transformer", "transformer"), row("BiLSTM", "bilstm"), row("Mean pooling", "mean"),
+    row("Attention (gated MIL), tuned", "attn"), row("1D CNN, tuned", "cnn"), row("Transformer †", "transformer"), row("BiLSTM †", "bilstm"), row("Mean pooling †", "mean"),
     row("Presence/absence (exact proteins)", "exact", { fill: { color: C.paleBrand }, bold: true }),
     row("CARD genes, logistic regression", "card_logreg", { fill: { color: C.paleBrand }, bold: true }),
-    row("CARD rule (no training)", "card_rule", { fill: { color: C.paleBrand } }),
+    row("CARD rule † (no training)", "card_rule", { fill: { color: C.paleBrand } }),
   ];
   s.addTable(rows, { x: 1.2, y: 1.95, w: 10.9, colW: [4.5, 1.6, 1.6, 1.6, 1.6], fontSize: 17, fontFace: BODY, color: C.ink, border: { type: "solid", pt: 0.75, color: "C9D1D9" }, rowH: 0.46, valign: "middle" });
-  s.addText("Embedding heads on top, gene-content baselines shaded. Standard deviations over seeds are 0.005 to 0.09; see the paper.", { isTextBox: true, x: 1.2, y: 6.75, w: 10.9, h: 0.3, fontSize: 13, color: C.grey, fontFace: BODY, margin: 0 });
+  s.addText("Embedding heads on top, gene-content baselines shaded. Standard deviations over seeds are 0.005 to 0.09; see the paper. † original protocol.", { isTextBox: true, x: 1.2, y: 6.75, w: 10.9, h: 0.3, fontSize: 13, color: C.grey, fontFace: BODY, margin: 0 });
 }
 
 // ============ 14. Results chart ============
 {
   const s = content("Experimental Results");
-  const w = 11.3, h = w * 720 / 2100;
-  s.addImage({ path: IMG("macro_metrics_v2.png"), x: (13.33 - w) / 2, y: 1.2, w, h });
+  const w = 11.3, h = w * 665 / 2090;
+  s.addImage({ path: IMG("macro_metrics_v3.png"), x: (13.33 - w) / 2, y: 1.2, w, h });
   addBullets(s, [
-    ["Attention, Transformer and CNN ", "cannot be told apart (within seed noise)"],
+    ["Tuned attention and CNN are close to each other; ", "both trail the gene-content models"],
     ["Learned aggregation ", `beats mean pooling: AUROC ${MAC("random", "attn", "test_auroc")} vs ${MAC("random", "mean", "test_auroc")} (random)`],
     "Every head drops on the lineage-aware split",
-    ["Presence/absence beats every embedding head ", "on both splits"],
+    ["Gene content leads on both splits: ", "attention is level with CARD genes only in random-split AUROC"],
   ], { x: 0.9, y: 5.3, w: 11.5, h: 1.7 }, { size: 17, gap: 6 });
 }
 
@@ -331,14 +333,14 @@ function heading(s, text, x, y, w) {
   heading(s, "Do the embeddings add to gene content?", 0.7, 1.25, 11.9);
   const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
   const data = [
-    ["Presence/absence alone", "0.954", "0.872", "0.890", "0.781"],
-    ["CARD genes alone", "0.951", "0.874", "0.907", "0.819"],
-    ["Attention + CARD genes", "0.964", "0.896", "0.930", "0.834"],
-    ["Presence/absence + CARD genes (no embeddings)", "0.972", "0.923", "0.930", "0.841", true],
-    ["... plus attention head", "0.972", "0.923", "0.935", "0.848"]
+    ["Presence/absence alone", "0.957", "0.881", "0.921", "0.795"],
+    ["CARD genes alone", "0.948", "0.876", "0.923", "0.828"],
+    ["Attention + CARD genes", "0.966", "0.901", "0.936", "0.835"],
+    ["Presence/absence + CARD genes (no embeddings)", "0.973", "0.926", "0.950", "0.857", true],
+    ["... plus attention head", "0.973", "0.925", "0.951", "0.857"]
   ];
   const rows = [
-    [hd("Method (mean of 3 seeds)"), hd("Random split", "center", { colspan: 2 }), hd("Lineage-aware", "center", { colspan: 2 })],
+    [hd("Method (mean of 10 seeds)"), hd("Random split", "center", { colspan: 2 }), hd("Lineage-aware", "center", { colspan: 2 })],
     [hd(""), hd("AUROC", "center"), hd("AUPRC", "center"), hd("AUROC", "center"), hd("AUPRC", "center")],
     ...data.map((r) => [{ text: r[0], options: { bold: !!r[5] } }, ...r.slice(1, 5).map((v) => ({ text: v, options: { align: "center", bold: !!r[5] } }))]),
   ];
@@ -346,7 +348,7 @@ function heading(s, text, x, y, w) {
   addBullets(s, [
     ["Fusing a head with a gene-content model helps ", "(+0.014 to +0.023 AUROC over CARD genes alone)"],
     ["But fusing the two gene-content models helps as much, ", "with no embeddings"],
-    "Adding a head on top changes AUROC by -0.001 to +0.005 and helps in only 3 of 18 comparisons",
+    "Adding a head on top changes AUROC by at most +0.001 and helps in only 15 of 40 comparisons",
   ], { x: 0.9, y: 5.25, w: 11.5, h: 1.7 }, { size: 16, gap: 6 });
 }
 
@@ -355,10 +357,11 @@ function heading(s, text, x, y, w) {
   const s = content("Experimental Results");
   heading(s, "Key observations", 0.7, 1.35, 11.9);
   addBullets(s, [
-    ["Aggregation matters: ", `learned heads reach macro AUROC ${MAC("random", "cnn", "test_auroc")}-${MAC("random", "transformer", "test_auroc")} against ${MAC("random", "mean", "test_auroc")} for mean pooling`],
+    ["Aggregation matters: ", `tuned heads reach macro AUROC ${MAC("random", "cnn", "test_auroc")}-${MAC("random", "attn", "test_auroc")} against ${MAC("random", "mean", "test_auroc")} for mean pooling`],
     ["Random splits are optimistic: ", `attention falls from ${MAC("random", "attn", "test_auroc")} to ${MAC("lineage", "attn", "test_auroc")} AUROC on the lineage-aware split`],
-    ["Gene content wins: ", `presence/absence reaches ${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")} AUROC (random / lineage), ahead of attention in all 3 seeds on the random split`],
+    ["Gene content wins: ", `presence/absence reaches ${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")} AUROC (random / lineage); attention is behind in AUPRC in all 10 seeds`],
     ["Embeddings add nothing reliable: ", `gene-content fusion reaches ${FUSE_C["random/exact"].fused_tuned.auroc[0].toFixed(3)} / ${FUSE_C["lineage/exact"].fused_tuned.auroc[0].toFixed(3)}; adding a head does not help`],
+    ["Fair-test checks: ", "tuning (+0.024 AUROC), a longer window and ESM-2 150M do not close the gap; on unseen variants heads match, not beat"],
     ["Where attention helps: ", "it ranks aminoglycoside genes at the top; for other drugs the known gene is mid-list"],
   ], { x: 0.7, y: 1.95, w: 11.9, h: 5.0 }, { size: 18, gap: 10 });
 }
@@ -367,9 +370,9 @@ function heading(s, text, x, y, w) {
 {
   const s = content("Limitations");
   addBullets(s, [
-    ["Lineage-aware split is a proxy: ", "built from accessory-protein similarity, not a phylogenetic tree; 3 seeds only"],
-    ["Budget cap: ", "several random-split runs reach the 30-epoch cap, so heads may be slightly under-trained"],
-    ["Truncation at 512 residues: ", "42% of confident CARD hits are longer, against 19% of all proteins; a longer window was not tested"],
+    ["Lineage-aware split is a proxy: ", "built from accessory-protein similarity, not a phylogenetic tree; seeds share genomes"],
+    ["Limited tuning: ", "4 configurations for attention and CNN only; Transformer and BiLSTM not retuned"],
+    ["Truncation at 512 residues: ", "42% of confident CARD hits are longer, against 19% of all proteins; 1,024 residues and ESM-2 150M tested, no clear gain"],
     ["CARD baselines ", "use homolog models only and miss resistance by point mutation"],
     ["Rare antibiotics: ", "about 17 of 37, including carbapenems, are too rare to average"],
   ], { x: 0.7, y: 1.6, w: 11.9, h: 5.2 }, { size: 21, gap: 14 });
@@ -379,9 +382,9 @@ function heading(s, text, x, y, w) {
 {
   const s = content("Future Work");
   addBullets(s, [
-    ["Longer windows ", "(1,024 residues), larger or fine-tuned protein encoders"],
+    ["Larger or fine-tuned ", "protein encoders (650M and above)"],
     ["Combine ", "embeddings with gene-content features"],
-    ["Unseen proteins: ", "test where exact-match presence/absence cannot score"],
+    ["Unseen proteins: ", "a larger stress test (only 111 to 216 qualifying pairs here)"],
     ["Other species ", "in the corpus; a phylogeny-based split"],
   ], { x: 0.7, y: 1.6, w: 11.9, h: 5.2 }, { size: 22, gap: 18 });
 }
@@ -391,8 +394,8 @@ function heading(s, text, x, y, w) {
   const s = content("Conclusion");
   addBullets(s, [
     ["Embedding each distinct protein once ", "makes genome-level resistance prediction over all proteins practical on one 24 GB GPU"],
-    ["Learned aggregation clearly beats averaging; ", `attention, Transformer and CNN are indistinguishable (AUROC ${MAC("random", "attn", "test_auroc")}-${MAC("random", "transformer", "test_auroc")} random, ${MAC("lineage", "cnn", "test_auroc")}-${MAC("lineage", "transformer", "test_auroc")} lineage-aware)`],
-    ["Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, ", `gene presence/absence is stronger (${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")})`],
+    ["Learned aggregation clearly beats averaging; ", `tuned attention and CNN reach AUROC ${MAC("random", "cnn", "test_auroc")}-${MAC("random", "attn", "test_auroc")} (random) and ${MAC("lineage", "attn", "test_auroc")}-${MAC("lineage", "cnn", "test_auroc")} (lineage-aware)`],
+    ["Under a held-out test, tuning, 10 seeds and a lineage-aware split, ", `gene content is stronger (presence/absence ${MAC("random", "exact", "test_auroc")} / ${MAC("lineage", "exact", "test_auroc")}; CARD genes ${MAC("random", "card_logreg", "test_auroc")} / ${MAC("lineage", "card_logreg", "test_auroc")})`],
     ["Fusing two gene-content models gives the best scores ", `(${FUSE_C["random/exact"].fused_tuned.auroc[0].toFixed(3)} / ${FUSE_C["lineage/exact"].fused_tuned.auroc[0].toFixed(3)}); embeddings add nothing reliable on top`],
     ["The attention head recovers aminoglycoside resistance genes, ", "where its predictions are interpretable"],
   ], { x: 0.7, y: 1.5, w: 11.9, h: 4.8 }, { size: 19, gap: 12 });

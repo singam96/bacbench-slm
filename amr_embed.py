@@ -120,6 +120,8 @@ def main() -> None:
                     help="JSON with train/val/test genome names (make_splits.py). Early stopping uses val; test is scored once "
                          "with the best-val weights. Default: the legacy results/split.json (train/val only).")
     ap.add_argument("--seed", type=int, default=None, help="seed for init, batching and dropout (default: config seed)")
+    ap.add_argument("--hidden", type=int, default=128, help="width of the head's projection")
+    ap.add_argument("--dropout", type=float, default=0.2, help="dropout inside the head")
     a = ap.parse_args()
     save_tag = a.save_tag or a.tag
     cfg = CONFIG["amr"]
@@ -201,8 +203,8 @@ def main() -> None:
         print(f"\n===== head: {mode} =====", flush=True)
         torch.manual_seed(seed)                               # every head starts from the same seed, whatever ran before it
         np.random.seed(seed)
-        model = (SeqHead(meta["dim"], len(antibiotics), mode) if mode in ("transformer", "cnn", "bilstm")
-                 else MILHead(meta["dim"], len(antibiotics), mode=mode)).to(dev)
+        model = (SeqHead(meta["dim"], len(antibiotics), mode, hidden=a.hidden, dropout=a.dropout) if mode in ("transformer", "cnn", "bilstm")
+                 else MILHead(meta["dim"], len(antibiotics), hidden=a.hidden, mode=mode, dropout=a.dropout)).to(dev)
         print(f"{sum(p.numel() for p in model.parameters()):,} parameters", flush=True)
         best, best_state, bad, t0 = -1.0, None, 0, time.time()
         if a.resume:                                          # continue from the saved best weights

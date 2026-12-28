@@ -153,7 +153,7 @@
   \begin{itemize}\setlength{\itemsep}{0.45em}
     \item Define a genome-level, multi-antibiotic prediction task on the \textit{E.\ coli} subset of BacBench, with masked training for antibiotics a genome was not tested against
     \item Make it feasible to read \textbf{all} proteins of a genome: embed each distinct protein once ($\approx 21\times$ fewer sequences) on a single 24\,GB GPU
-    \item Compare five aggregation heads (mean, attention, Transformer, CNN, BiLSTM) on identical embeddings, labels and \textbf{one training budget}, with 3 seeds and a held-out test set
+    \item Compare five aggregation heads (mean, attention, Transformer, CNN, BiLSTM) on identical embeddings and labels with a held-out test set; the two best heads are \textbf{tuned} and run with \textbf{10 seeds}
     \item Test them on a \textbf{random} and a \textbf{lineage-aware} split, against \textbf{gene presence/absence and CARD baselines}
     \item Check whether the attention head finds known resistance genes
   \end{itemize}
@@ -171,7 +171,7 @@
         \item Label per antibiotic: resistant, susceptible or untested
         \item \textbf{29.0 M} protein occurrences reduce to \textbf{1.35 M} distinct sequences
         \item About 4{,}758 distinct proteins per genome (max 5{,}818)
-        \item 80/10/10 train/validation/test, random or lineage-aware, 3 seeds each
+        \item 80/10/10 train/validation/test, random or lineage-aware, 10 seeds each
       \end{itemize}
     \end{column}
     \begin{column}{0.46\textwidth}
@@ -285,9 +285,9 @@
       \begin{itemize}\setlength{\itemsep}{0.25em}\small
         \item Masked binary cross-entropy over tested (genome, antibiotic) pairs
         \item Per-antibiotic positive weight $w_j=\mathrm{clip}(N_j^{-}/N_j^{+},1,10)$
-        \item AdamW, lr $10^{-3}$, weight decay 0.01
-        \item Batch of 16 genomes, at most 30 epochs, \textbf{same budget for every head}
-        \item Early stopping (patience 8) on \textbf{validation} macro AUPRC; \textbf{test} scored once
+        \item AdamW, weight decay 0.01; attention lr $10^{-3}$, CNN lr $3\times10^{-4}$ (chosen on validation)
+        \item Batch of 16 genomes; attention and CNN: 60 epochs, tuned; other heads: 30 epochs
+        \item Early stopping on \textbf{validation} macro AUPRC; \textbf{test} scored once
       \end{itemize}
     \end{column}
     \begin{column}{0.46\textwidth}
@@ -296,7 +296,7 @@
         \item \textbf{AUROC} and \textbf{AUPRC} per antibiotic on its tested test genomes
         \item AUPRC reported alongside AUROC because most antibiotics are imbalanced
         \item Macro average over antibiotics with $\geq 10$ resistant test genomes
-        \item Mean $\pm$ sd over 3 seeds; paired differences to attention; bootstrap intervals
+        \item Mean $\pm$ sd over 10 seeds (3 for untuned heads); paired differences per seed; bootstrap intervals
       \end{itemize}
     \end{column}
   \end{columns}
@@ -306,7 +306,7 @@
 \begin{frame}{Experimental Results}
   \framesubtitle{}
   \centering
-  \textbf{Table I:} Macro test performance (mean over 3 seeds)\\[0.25cm]
+  \textbf{Table I:} Macro test performance (mean over 10 seeds; $\dagger$ 3 seeds, 30 epochs)\\[0.25cm]
   \small
   \begin{tabular}{@{}lcccc@{}}
     \toprule
@@ -314,15 +314,15 @@
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
     Method & AUROC & AUPRC & AUROC & AUPRC \\
     \midrule
-    Attention (gated MIL) & 0.918 & 0.773 & 0.862 & 0.702 \\
-    1D CNN & 0.911 & 0.746 & 0.835 & 0.660 \\
-    Transformer & 0.920 & 0.759 & 0.870 & 0.700 \\
-    BiLSTM & 0.876 & 0.669 & 0.779 & 0.600 \\
-    Mean pooling & 0.815 & 0.578 & 0.733 & 0.529 \\
+    Attention (gated MIL), tuned & 0.942 & 0.827 & 0.875 & 0.703 \\
+    1D CNN, tuned & 0.935 & 0.809 & 0.895 & 0.724 \\
+    Transformer$^\dagger$ & 0.920 & 0.759 & 0.870 & 0.700 \\
+    BiLSTM$^\dagger$ & 0.876 & 0.669 & 0.779 & 0.600 \\
+    Mean pooling$^\dagger$ & 0.815 & 0.578 & 0.733 & 0.529 \\
     \midrule
-    Presence/absence (exact proteins) & 0.954 & 0.872 & 0.890 & 0.781 \\
-    CARD genes, logistic regr. & 0.951 & 0.874 & 0.907 & 0.819 \\
-    CARD rule (no training) & 0.825 & 0.593 & 0.828 & 0.638 \\
+    Presence/absence (exact proteins) & 0.957 & 0.881 & 0.921 & 0.795 \\
+    CARD genes, logistic regr. & 0.948 & 0.876 & 0.923 & 0.828 \\
+    CARD rule$^\dagger$ (no training) & 0.825 & 0.593 & 0.828 & 0.638 \\
     \bottomrule
   \end{tabular}\\[0.2cm]
   \footnotesize Standard deviations over seeds are 0.005 to 0.09; see the paper.
@@ -332,13 +332,13 @@
 \begin{frame}{Experimental Results}
   \framesubtitle{}
   \centering
-  \includegraphics[width=0.92\textwidth]{macro_metrics_v2.pdf}
+  \includegraphics[width=0.96\textwidth]{macro_metrics_v3.pdf}
   \begin{flushleft}
   \begin{itemize}\small\setlength{\itemsep}{0.2em}
-        \item Attention, Transformer and CNN \textbf{cannot be told apart} (within seed noise)
-        \item Learned aggregation beats mean pooling: AUROC 0.918 vs 0.815 (random)
+        \item Tuned attention and CNN are \textbf{close to each other}; both trail the gene-content models
+        \item Learned aggregation beats mean pooling: AUROC 0.942 vs 0.815 (random)
         \item Every head \textbf{drops} on the lineage-aware split
-        \item \textbf{Presence/absence beats every embedding head} on both splits
+        \item \textbf{Gene content leads} on both splits: attention is level with CARD genes only in random-split AUROC
       \end{itemize}
   \end{flushleft}
 \end{frame}
@@ -374,20 +374,20 @@
     \toprule
     & \multicolumn{2}{c}{Random split} & \multicolumn{2}{c}{Lineage-aware} \\
     \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-    Method (mean of 3 seeds) & AUROC & AUPRC & AUROC & AUPRC \\
+    Method (mean of 10 seeds) & AUROC & AUPRC & AUROC & AUPRC \\
     \midrule
-    Presence/absence alone & 0.954 & 0.872 & 0.890 & 0.781 \\
-    CARD genes alone & 0.951 & 0.874 & 0.907 & 0.819 \\
-    Attention + CARD genes & 0.964 & 0.896 & 0.930 & 0.834 \\
-    \textbf{Presence/absence + CARD genes (no embeddings)} & 0.972 & 0.923 & 0.930 & 0.841 \\
-    ... plus attention head & 0.972 & 0.923 & 0.935 & 0.848 \\
+    Presence/absence alone & 0.957 & 0.881 & 0.921 & 0.795 \\
+    CARD genes alone & 0.948 & 0.876 & 0.923 & 0.828 \\
+    Attention + CARD genes & 0.966 & 0.901 & 0.936 & 0.835 \\
+    \textbf{Presence/absence + CARD genes (no embeddings)} & 0.973 & 0.926 & 0.950 & 0.857 \\
+    ... plus attention head & 0.973 & 0.925 & 0.951 & 0.857 \\
     \bottomrule
   \end{tabular}\\[0.2cm]
   \begin{flushleft}\footnotesize
   \begin{itemize}\setlength{\itemsep}{0.15em}
     \item Fusing a head with a gene-content model \textbf{helps} (+0.014 to +0.023 AUROC over CARD genes alone)
     \item But fusing the \textbf{two gene-content models} helps as much, with no embeddings
-    \item Adding a head on top changes AUROC by -0.001 to +0.005 and helps in only 3 of 18 comparisons
+    \item Adding a head on top changes AUROC by at most +0.001 and helps in only 15 of 40 comparisons
   \end{itemize}
   \end{flushleft}
 \end{frame}
@@ -397,10 +397,11 @@
   \framesubtitle{}
   \textbf{Key observations}
   \begin{itemize}\setlength{\itemsep}{0.35em}
-    \item \textbf{Aggregation matters:} learned heads reach macro AUROC 0.911--0.920 against 0.815 for mean pooling
-    \item \textbf{Random splits are optimistic:} attention falls from 0.918 to 0.862 AUROC on the lineage-aware split
-    \item \textbf{Gene content wins:} presence/absence reaches 0.954 / 0.890 AUROC (random / lineage), ahead of attention in all 3 seeds on the random split
-    \item \textbf{Embeddings add nothing reliable:} gene-content fusion reaches 0.972 / 0.930; adding a head does not help
+    \item \textbf{Aggregation matters:} tuned heads reach macro AUROC 0.935--0.942 against 0.815 for mean pooling
+    \item \textbf{Random splits are optimistic:} attention falls from 0.942 to 0.875 AUROC on the lineage-aware split
+    \item \textbf{Gene content wins:} presence/absence reaches 0.957 / 0.921 AUROC (random / lineage); attention is behind in AUPRC in all 10 seeds
+    \item \textbf{Embeddings add nothing reliable:} gene-content fusion reaches 0.973 / 0.950; adding a head does not help
+    \item \textbf{Fair-test checks:} tuning (+0.024 AUROC), a longer window and ESM-2 150M do not close the gap; on unseen variants heads match, not beat
     \item \textbf{Where attention helps:} it ranks aminoglycoside genes at the top; for other drugs the known gene is mid-list
   \end{itemize}
 \end{frame}
@@ -408,9 +409,9 @@
 % ============ 17. Limitations ============
 \begin{frame}{Limitations}
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \textbf{Lineage-aware split is a proxy:} built from accessory-protein similarity, not a phylogenetic tree; 3 seeds only
-    \item \textbf{Budget cap:} several random-split runs reach the 30-epoch cap, so heads may be slightly under-trained
-    \item \textbf{Truncation at 512 residues:} 42\% of confident CARD hits are longer, against 19\% of all proteins; a longer window was not tested
+    \item \textbf{Lineage-aware split is a proxy:} built from accessory-protein similarity, not a phylogenetic tree; seeds share genomes
+    \item \textbf{Limited tuning:} 4 configurations for attention and CNN only; Transformer, BiLSTM not retuned
+    \item \textbf{Truncation at 512 residues:} 42\% of confident CARD hits are longer, against 19\% of all proteins; 1{,}024 residues and ESM-2 150M tested, no clear gain
     \item \textbf{CARD baselines} use homolog models only and miss resistance by point mutation
     \item \textbf{Rare antibiotics:} about 17 of 37, including carbapenems, are too rare to average
   \end{itemize}
@@ -419,9 +420,9 @@
 % ============ 18. Future work ============
 \begin{frame}{Future Work}
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \textbf{Longer windows} (1{,}024 residues), larger or fine-tuned protein encoders
+    \item \textbf{Larger or fine-tuned} protein encoders (650M and above)
     \item \textbf{Combine} embeddings with gene-content features
-    \item \textbf{Unseen proteins:} test where exact-match presence/absence cannot score
+    \item \textbf{Unseen proteins:} a larger stress test (only 111 to 216 qualifying pairs here)
     \item \textbf{Other species} in the corpus; a phylogeny-based split
   \end{itemize}
 \end{frame}
@@ -430,9 +431,9 @@
 \begin{frame}{Conclusion}
   \begin{itemize}\setlength{\itemsep}{0.4em}
     \item Embedding each distinct protein once makes genome-level resistance prediction over \textbf{all} proteins practical on one 24\,GB GPU
-    \item Learned aggregation clearly beats averaging; attention, Transformer and CNN are indistinguishable (AUROC 0.918--0.920 random, 0.835--0.870 lineage-aware)
-    \item Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, \textbf{gene presence/absence is stronger} (0.954 / 0.890)
-    \item Fusing two gene-content models gives the best scores (0.972 / 0.930); \textbf{embeddings add nothing reliable} on top
+    \item Learned aggregation clearly beats averaging; tuned attention and CNN reach AUROC 0.935--0.942 (random) and 0.875--0.895 (lineage-aware)
+    \item Under a held-out test, tuning, 10 seeds and a lineage-aware split, \textbf{gene content is stronger} (0.957 / 0.921; CARD 0.948 / 0.923)
+    \item Fusing two gene-content models gives the best scores (0.973 / 0.950); \textbf{embeddings add nothing reliable} on top
     \item The attention head recovers \textbf{aminoglycoside} resistance genes, where its predictions are interpretable
   \end{itemize}
   \vspace{0.2cm}

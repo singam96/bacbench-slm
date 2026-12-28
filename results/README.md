@@ -1,6 +1,39 @@
 # AMR results
 
-## Current results: `results/v2/` (use these)
+## Latest: `results/v3/` (ten seeds, tuned heads, fair-test checks; Dec 2026)
+
+Follow-up to v2 that asks whether the comparison was unfair to the embeddings. Everything below uses the v2 splits
+(seeds 0 to 9; `make_splits.py`, seeds 0 to 2 are byte-identical to v2) and the v2 baselines extended to ten seeds
+(`results/v2/baselines/*_seed[3-9]_*`).
+
+* `v3/tune/`: 4-configuration grid for attention and CNN on seed 0 of both splits (60-epoch cap, patience 10);
+  chosen by mean validation AUPRC (`aggregate_tuning.py`). Attention: lr 1e-3, hidden 128. CNN: lr 3e-4, hidden 128.
+  The Transformer was not retuned (about 80 minutes and 15 GB per run).
+* `v3/seeds/`: tuned attention and CNN, seeds 0 to 9, both splits; `seeds_summary.json` (`aggregate_seeds.py`).
+* `v3/long35/`: same heads on ESM-2 35M embeddings with a 1,024-residue window, seeds 0 to 2.
+* `v3/emb150/`: same heads on ESM-2 150M embeddings (1,024 window), seeds 0 to 2. `embeddings_summary.json`
+  (`compare_embeddings.py`). `.pt` weights are not kept.
+* `v3/head_scores/`, `v3/fusion/`, `v3/fusion3/`: head logits, late fusion with each gene-content model, and the
+  three-way fusion (`amr_head_scores.py`, `amr_fusion.py`, `amr_fusion3.py`, `aggregate_fusion*.py`).
+* `v3/novel/`: unseen-variant analysis (`amr_novel.py`, `aggregate_novel.py`).
+
+Macro test, ten seeds (mean ± sd):
+
+| Method | Random AUROC | Random AUPRC | Lineage AUROC | Lineage AUPRC |
+|---|---|---|---|---|
+| Attention, tuned | 0.942 ± 0.013 | 0.827 ± 0.033 | 0.875 ± 0.045 | 0.703 ± 0.040 |
+| 1D CNN, tuned | 0.935 ± 0.009 | 0.809 ± 0.031 | 0.895 ± 0.031 | 0.724 ± 0.035 |
+| Presence/absence | 0.957 ± 0.008 | 0.881 ± 0.024 | 0.921 ± 0.030 | 0.795 ± 0.042 |
+| CARD genes | 0.948 ± 0.007 | 0.876 ± 0.020 | 0.923 ± 0.017 | 0.828 ± 0.044 |
+
+Tuning (mostly the longer 60-epoch cap) lifted attention from 0.918 to 0.942 random AUROC and made it statistically level
+with the CARD model there (p=0.28, better in 4 of 10 seeds). It is still behind presence/absence in AUROC, behind both in AUPRC in
+10/10 seeds, and behind both on the lineage-aware split in 10/10 seeds. A 1,024-residue window and ESM-2 150M give no clear gain.
+Presence/absence + CARD fused: 0.973 / 0.950 AUROC; adding a head changes it by at most +0.001. On unseen resistance-protein
+variants the heads match presence/absence (about 0 to -6 points of sensitivity, intervals include zero) but do not beat it.
+Ten seeds share genomes across test sets, so p-values are indicative only.
+
+## Protocol v2: `results/v2/` (three seeds, original budget)
 
 Protocol (July-style review fixes, run Dec 2026): 3-way 80/10/10 splits (train/val/test), **random** and
 **lineage-aware** (accessory-proteome Jaccard clusters, whole clusters per partition), 3 seeds each

@@ -27,5 +27,5 @@ json.dump(out, open(f"{root}/fusion/summary_{base}.json", "w"), indent=1)
 for k, r in out.items():
     f = lambda key: f"{r[key]['auroc'][0]:.3f}/{r[key]['auprc'][0]:.3f}"
     print(f"{k:22s} head {f('head_only')}  {base} {f('baseline_only')}  fused(tuned) {f('fused_tuned')}  fused(0.5) {f('fused_half')}  "
-          f"dAUROC {r['fused_tuned_minus_baseline_auroc']['mean']:+.3f} ({r['fused_tuned_minus_baseline_auroc']['seeds_better']}/3)  "
-          f"dAUPRC {r['fused_tuned_minus_baseline_auprc']['mean']:+.3f} ({r['fused_tuned_minus_baseline_auprc']['seeds_better']}/3)  w={r['best_w']}")
+          f"dAUROC {r['fused_tuned_minus_baseline_auroc']['mean']:+.3f} ({r['fused_tuned_minus_baseline_auroc']['seeds_better']}/{r['n_seeds']})  "
+          f"dAUPRC {r['fused_tuned_minus_baseline_auprc']['mean']:+.3f} ({r['fused_tuned_minus_baseline_auprc']['seeds_better']}/{r['n_seeds']})  w={r['best_w']}")

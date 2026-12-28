@@ -37,17 +37,15 @@ a comparison of set and sequence aggregation heads}
 Predicting whether a bacterial isolate resists an antibiotic from its genome could shorten the time to an effective treatment.
 We study this problem on the BacBench antibiotic-resistance corpus, restricted to \textit{Escherichia coli}
 (6{,}055 genomes with phenotype labels for 37 antibiotics).
-We embed every unique protein once with a pretrained protein language model (ESM-2, 35M parameters),
-de-duplicating 29.0 million protein occurrences to 1.35 million sequences, and compare five small heads that aggregate a genome's protein embeddings:
-mean pooling, gated attention-based multiple-instance learning, a Transformer encoder, a 1D CNN and a BiLSTM.
-All heads share one training budget and are scored once on held-out test genomes, with three seeds, on a random split and on a lineage-aware split that keeps close relatives together.
-The random split is optimistic, because near-identical genomes fall on both sides of it.
-On it, the attention, Transformer and CNN heads are indistinguishable (macro AUROC 0.918, 0.920 and 0.911 over about 20 antibiotics)
-and clearly ahead of the BiLSTM (0.876) and mean pooling (0.815); every score falls on the lineage-aware split (0.862, 0.870, 0.835, 0.779, 0.733).
-A logistic regression on gene presence/absence beats every embedding head on both splits (0.954 and 0.890 macro AUROC),
-so on their own the embeddings do not outperform a simple gene-content baseline.
-Averaging an embedding head's score with a gene-content score does improve on that gene-content model alone, but averaging the two gene-content models with each other improves just as much (0.972 macro AUROC on random splits, 0.930 on lineage-aware splits), and adding a head on top of both helps in only 3 of 18 seed-by-head comparisons.
-We therefore find no evidence that these embeddings carry resistance information that gene content lacks.
+We embed every unique protein once with a pretrained protein language model (ESM-2), de-duplicating 29.0 million protein occurrences to 1.35 million sequences,
+and compare small heads that aggregate a genome's protein embeddings: mean pooling, gated attention-based multiple-instance learning, a Transformer encoder, a 1D CNN and a BiLSTM.
+Heads are scored once on held-out test genomes, on a random split and on a lineage-aware split that keeps close relatives together; the two strongest heads also receive a small validation-selected tuning grid and ten seeds.
+The tuned attention head reaches macro AUROC 0.942 on the random split and 0.875 on the lineage-aware split.
+A logistic regression on gene content does better: 0.957 and 0.921 for exact-protein presence/absence, 0.948 and 0.923 for CARD resistance genes.
+Attention is statistically level with the CARD model in random-split AUROC, but behind both gene-content models in AUPRC in every one of ten seeds and behind them in lineage-aware AUROC in every seed.
+Averaging two gene-content models improves on either as much as averaging an embedding head with one does, and adding a head on top of both changes macro AUROC by at most 0.001.
+Three checks that the comparison might be unfair to the embeddings do not change this: a longer protein window (1{,}024 residues) and a larger encoder (ESM-2 150M) bring no clear gain, and on genomes whose resistance protein never occurs in training the heads match, but do not beat, presence/absence.
+So on this task the embeddings do not beat, and add nothing reliable to, gene content.
 The attention weights do locate known resistance genes for aminoglycosides (a matching CARD gene is among the ten top-ranked proteins for 98\% of gentamicin-resistant test genomes, against 0.6\% by chance) but not for the other drug classes we checked.
 \end{abstract}
 
@@ -69,9 +67,10 @@ The practical difficulty is scale. A typical \textit{E.~coli} genome has about 4
 \begin{enumerate}
   \item We define a genome-level, multi-antibiotic prediction task on the \textit{E.~coli} subset of the BacBench antibiotic-resistance corpus, with masked training for incompletely tested antibiotics.
   \item We show that de-duplicating proteins across genomes (a $\approx 21\times$ reduction) makes it feasible to embed every protein once and train on all of a genome's proteins on a single 24\,GB GPU.
-  \item We compare five aggregation heads on identical embeddings and labels, with one shared training budget, three seeds, and held-out test genomes under both a random and a lineage-aware split.
-  \item We compare them with gene-content baselines (exact-protein presence/absence, and CARD-based models) and find that the baselines are stronger than every embedding head on both splits.
-  \item We test whether the embeddings add information to gene content with late fusion and a matching control. Fusion helps, but a fusion of two gene-content models helps as much, and a head added on top of both adds nothing reliable.
+  \item We compare five aggregation heads on identical embeddings and labels, with held-out test genomes under both a random and a lineage-aware split; the two strongest heads are tuned on validation data and run with ten seeds.
+  \item We compare them with gene-content baselines (exact-protein presence/absence and CARD-based models) and find that the baselines are stronger on both splits.
+  \item We test whether the embeddings add information to gene content with late fusion and a matching control. Fusing two gene-content models helps more than fusing a head with a gene-content model, and a head added on top of both adds almost nothing.
+  \item We check that the comparison is not unfair to the embeddings: a tuning grid and a longer training budget, a longer protein window, a larger encoder, and genomes whose resistance protein variant never occurs in training.
   \item We check whether the proteins the attention head ranks highest are annotated resistance genes: they are for the aminoglycosides, and are not for the other drug classes we tested.
 \end{enumerate}
 
@@ -116,13 +115,13 @@ The 6{,}055 labelled genomes contain 29.0 million protein occurrences but only 1
 An average genome has about 4{,}758 distinct proteins (maximum 5{,}818). 18.8\% of proteins are longer than 512 amino acids.
 
 \subsection{Splits}\label{sec:splits}
-We use two kinds of 80/10/10 train/validation/test splits of the 6{,}055 labelled genomes, each with three seeds (0, 1, 2).
+We use two kinds of 80/10/10 train/validation/test splits of the 6{,}055 labelled genomes, each with ten seeds (0 to 9; the first three seeds are the original three-seed comparison).
 \emph{Random} splits assign genomes uniformly at random (4{,}844 / 606 / 605 genomes).
 \emph{Lineage-aware} splits first cluster the genomes by the similarity of their accessory proteome: for every pair of genomes we compute the Jaccard distance
 over the exact protein sequences carried by at least 3 and at most half of all genomes (core and singleton sequences carry little lineage information),
 cluster with average linkage, and cut the tree at the largest height (0.76) at which no cluster holds more than 15\% of the genomes, which gives 178 clusters.
 Whole clusters are then assigned to training, validation or test (test sets of 516 to 734 genomes).
-In the random splits, 76 to 88 of these clusters have genomes in both the training and the test set; in the lineage-aware splits none do.
+In the random splits of seeds 0 to 2, 76 to 88 of these clusters have genomes in both the training and the test set; in the lineage-aware splits none do.
 This is a proxy for phylogenetic separation (we did not build a core-genome tree), but it removes the near-duplicate neighbours that make random splits easy.
 The validation genomes are used only to choose the training epoch (and, for the baselines, the regularisation strength); the test genomes are scored once.
 
@@ -133,6 +132,8 @@ Sequences longer than 512 residues are truncated, residue representations are me
 Embedding the 1.35 million sequences took about an hour on one NVIDIA RTX A5000 GPU.
 A genome is then represented by the multiset of the vectors of its proteins; for the sequence heads, also by the order of its proteins in the annotation.
 The 1.3\,GB embedding matrix is kept on the GPU during training.
+Two variants test whether this encoder choice limits the heads. First, the 18.8\% of proteins longer than 512 residues are embedded again with a window of 1{,}024 residues (same encoder; longer proteins are still truncated).
+Second, all proteins are embedded with ESM-2 150M (\texttt{facebook/esm2\_t30\_150M\_UR50D}, 640 dimensions) with the 1{,}024-residue window.
 
 \begin{figure}[t]
   \centering
@@ -173,50 +174,56 @@ We make three comparisons: head plus one gene-content model against that model a
 \subsection{Training objective and optimisation}
 One model predicts all 37 antibiotics. Untested (genome, antibiotic) pairs are masked out of the loss. For each antibiotic $j$ we use a binary cross-entropy with positive weight
 $w_j = \mathrm{clip}(N_j^{-}/N_j^{+},\,1,\,10)$, where $N_j^{\pm}$ count resistant/susceptible training genomes.
-We use AdamW \citep{loshchilov2019} (learning rate $10^{-3}$, weight decay 0.01), batch size 16 genomes, gradient-norm clipping at 1.0 and at most 30 epochs,
-with early stopping (patience 8) and epoch selection on validation macro AUPRC.
-Every head, on every split and seed, gets exactly this budget; the BiLSTM is no longer given extra epochs.
-On the random splits the selected epoch is often 27 to 30 (attention 27, 30, 28; Transformer 30, 30, 29; BiLSTM 29, 30, 29), so the cap may slightly understate what a longer budget would give.
-Each run took between 6 and 26 minutes on a 24\,GB GPU shared by up to three runs.
+We use AdamW \citep{loshchilov2019} (weight decay 0.01), batch size 16 genomes and gradient-norm clipping at 1.0, with early stopping and epoch selection on validation macro AUPRC.
+We use two protocols.
+In the \emph{original} protocol, used for all five heads with three seeds, every head gets the same budget: learning rate $10^{-3}$, at most 30 epochs, patience 8.
+Under it the selected epoch is often 27 to 30 on the random splits (attention 27, 30, 28; Transformer 30, 30, 29; BiLSTM 29, 30, 29), so the cap may understate what a longer budget gives.
+In the \emph{tuned} protocol, used for the two strongest heads (attention and CNN), the cap is 60 epochs with patience 10, and we try four configurations on seed 0 of both splits:
+learning rate $10^{-3}$, $3\times 10^{-3}$ or $3\times 10^{-4}$ with hidden width 128, and $10^{-3}$ with width 384.
+The configuration with the best mean validation macro AUPRC over the two splits is then run with ten seeds.
+This picks learning rate $10^{-3}$ and width 128 for attention (the default, so its gain comes from the longer budget) and learning rate $3\times 10^{-4}$ and width 128 for the CNN.
+Test scores were computed in the tuning runs but never used to choose a configuration.
+We did not retune the Transformer (a run takes about 80 minutes and 15\,GB of GPU memory even on a 24\,GB card), the BiLSTM or mean pooling; they stay at the original protocol and are marked in the tables.
+All runs fit on a single 24\,GB GPU shared by several runs.
 
 \subsection{Evaluation}
 For each antibiotic we compute the area under the ROC curve (AUROC) and under the precision--recall curve (AUPRC) \citep{davis2006} on its tested test genomes,
 and average over antibiotics with at least 10 resistant test genomes (19 to 21 antibiotics per split, 20 on average) to obtain macro scores.
 AUPRC is reported alongside AUROC because most antibiotics are imbalanced.
-We report the mean and standard deviation over the three seeds, the paired difference to the attention head per seed,
+We report the mean and standard deviation over seeds, the paired difference between two methods per seed with the number of seeds in which one is better, and a paired $t$-test over seeds,
 and, for each single run, a 95\% bootstrap interval over test genomes.
+The seeds' test sets overlap (random splits draw 605 of the same 6{,}055 genomes), so the seeds are not independent and the $p$-values are indicative only; the count of seeds is the more conservative summary.
 That interval has a half-width of about 0.024 to 0.037 AUROC and 0.039 to 0.048 AUPRC, which sets the size of differences that a single test set can resolve.
 
 \section{Results}
 \subsection{Comparison of heads and baselines}
 Table~\ref{tab:macro} and Figure~\ref{fig:macro} give macro results on the held-out test genomes.
+Rows marked $\dagger$ use the original protocol (three seeds, at most 30 epochs) and are not directly comparable with the tuned rows.
 
 \textbf{Random split.}
-The attention, Transformer and CNN heads cannot be told apart: macro AUROC 0.918, 0.920 and 0.911,
-and AUPRC 0.773, 0.759 and 0.746, all within the seed-to-seed spread (up to 0.024 AUROC, 0.065 AUPRC) and the bootstrap interval of a single test set.
-Relative to attention, the paired AUROC difference is +0.002 for the Transformer (better in 2 of 3 seeds) and $-$0.007 for the CNN (better in 1 of 3 seeds).
-The BiLSTM is lower (0.876; $-$0.042 AUROC and worse in every seed), and mean pooling is lowest (0.815; $-$0.103).
-
+The tuned attention head reaches macro AUROC 0.942 and AUPRC 0.827, and the tuned CNN 0.935 and 0.809.
+Exact-protein presence/absence reaches 0.957 and 0.881, and the CARD-gene logistic regression 0.948 and 0.876.
+Paired over the ten seeds, attention trails presence/absence by $-$0.015 AUROC (better in 1 of 10 seeds; $p=0.004$)
+and is level with the CARD model, $-$0.006 AUROC (better in 4 of 10 seeds; $p=0.28$).
+In AUPRC, which is more informative for imbalanced antibiotics, attention is behind both in every seed ($-$0.054 and $-$0.049).
+The CNN is behind both gene-content models in AUROC ($-$0.021 and $-$0.013; better in 0 of 10 and 1 of 10 seeds) and in AUPRC.
 
 \textbf{Lineage-aware split.}
-Every learned head loses accuracy: attention falls from 0.918 to 0.862 AUROC, the Transformer from 0.920 to 0.870, the CNN from 0.911 to 0.835,
-the BiLSTM from 0.876 to 0.779 and mean pooling from 0.815 to 0.733.
-The seed-to-seed standard deviation of macro AUROC grows to between 0.035 and 0.089, because which clusters land in the test set matters; the ordering of the top three heads is again not established (Transformer 0.870, attention 0.862, CNN 0.835).
+Every learned model loses accuracy: attention falls from 0.942 to 0.875 AUROC and the CNN from 0.935 to 0.895, while presence/absence falls from 0.957 to 0.921 and the CARD model from 0.948 to 0.923.
+The heads lose more, and the gap to gene content widens: attention is $-$0.047 and $-$0.048 AUROC behind presence/absence and CARD genes (better in 0 of 10 and 0 of 10 seeds), and the CNN $-$0.026 and $-$0.027 (better in 2 of 10 and 0 of 10 seeds).
+In AUPRC the attention gap is $-$0.092 and $-$0.125, in every seed.
+Seed-to-seed standard deviations grow to 0.045 (attention) and 0.031 (CNN) AUROC, because which clusters land in the test set matters; the CNN and attention heads cannot be told apart on this split (CNN 0.895, attention 0.875).
 
-
-\textbf{Baselines.}
-A logistic regression on exact-protein presence/absence reaches 0.954 AUROC and 0.872 AUPRC on the random split and 0.890 and 0.781 on the lineage-aware split.
-The CARD-gene logistic regression is similar (0.951, 0.874; 0.907, 0.819).
-On the random split both beat the attention head in all three seeds (AUROC +0.035 and +0.032; AUPRC +0.099 and +0.101).
-On the lineage-aware split the AUROC gap to attention is +0.029 (better in 2 of 3 seeds) for presence/absence and +0.046 (2 of 3) for CARD genes, and the AUPRC gap is +0.079 and +0.117 (3 of 3 seeds each).
-The untrained CARD rule scores 0.825 AUROC on the random split, above mean pooling (0.815) but below all four other heads, and 0.828 on the lineage-aware split, above BiLSTM (0.779) and mean pooling (0.733) and close to the CNN (0.835).
-No embedding head therefore beats a gene-content model on either split.
-The validation AUPRC used to pick epochs exceeds the test AUPRC by at most 0.026 on the random split (attention: +0.001), so the earlier practice of reporting on the selection set inflated scores only slightly there.
+\textbf{Other heads.}
+With the original protocol, the Transformer reaches 0.920 and 0.870 AUROC, the BiLSTM 0.876 and 0.779, and mean pooling 0.815 and 0.733, on the random and lineage-aware splits.
+The untrained CARD rule scores 0.825 and 0.828, above mean pooling and the BiLSTM on the lineage-aware split.
+No embedding head therefore beats a gene-content model on either split, in macro AUROC or AUPRC.
+The single-run bootstrap interval over test genomes has a half-width of 0.024 to 0.037 AUROC, which is the resolution of one test set.
 
 \begin{table}[t]
   \centering
-  \caption{Macro-averaged performance on held-out test genomes (mean $\pm$ standard deviation over 3 seeds; 19 to 21 antibiotics with at least 10 resistant test genomes per run).
-  All five heads share the same budget (at most 30 epochs, patience 8).}
+  \caption{Macro-averaged performance on held-out test genomes (mean $\pm$ standard deviation; 19 to 21 antibiotics with at least 10 resistant test genomes per run).
+  Tuned heads and the gene-content baselines: ten seeds. $^\dagger$ Original protocol: three seeds, at most 30 epochs.}
   \label{tab:macro}
   \footnotesize
   \begin{tabular}{lcccc}
@@ -225,15 +232,15 @@ The validation AUPRC used to pick epochs exceeds the test AUPRC by at most 0.026
   \cmidrule(lr){2-3}\cmidrule(lr){4-5}
   Method & AUROC & AUPRC & AUROC & AUPRC \\
   \midrule
-  Attention (gated MIL) & 0.918\,$\pm$\,0.007 & 0.773\,$\pm$\,0.052 & 0.862\,$\pm$\,0.063 & 0.702\,$\pm$\,0.043 \\
-  1D CNN & 0.911\,$\pm$\,0.024 & 0.746\,$\pm$\,0.065 & 0.835\,$\pm$\,0.069 & 0.660\,$\pm$\,0.045 \\
-  Transformer & 0.920\,$\pm$\,0.012 & 0.759\,$\pm$\,0.055 & 0.870\,$\pm$\,0.035 & 0.700\,$\pm$\,0.010 \\
-  BiLSTM & 0.876\,$\pm$\,0.005 & 0.669\,$\pm$\,0.028 & 0.779\,$\pm$\,0.050 & 0.600\,$\pm$\,0.025 \\
-  Mean pooling & 0.815\,$\pm$\,0.008 & 0.578\,$\pm$\,0.043 & 0.733\,$\pm$\,0.089 & 0.529\,$\pm$\,0.060 \\
+  Attention (gated MIL), tuned & 0.942\,$\pm$\,0.013 & 0.827\,$\pm$\,0.033 & 0.875\,$\pm$\,0.045 & 0.703\,$\pm$\,0.040 \\
+  1D CNN, tuned & 0.935\,$\pm$\,0.009 & 0.809\,$\pm$\,0.031 & 0.895\,$\pm$\,0.031 & 0.724\,$\pm$\,0.035 \\
+  Transformer$^\dagger$ & 0.920\,$\pm$\,0.012 & 0.759\,$\pm$\,0.055 & 0.870\,$\pm$\,0.035 & 0.700\,$\pm$\,0.010 \\
+  BiLSTM$^\dagger$ & 0.876\,$\pm$\,0.005 & 0.669\,$\pm$\,0.028 & 0.779\,$\pm$\,0.050 & 0.600\,$\pm$\,0.025 \\
+  Mean pooling$^\dagger$ & 0.815\,$\pm$\,0.008 & 0.578\,$\pm$\,0.043 & 0.733\,$\pm$\,0.089 & 0.529\,$\pm$\,0.060 \\
   \midrule
-  Presence/absence, exact proteins & 0.954\,$\pm$\,0.014 & 0.872\,$\pm$\,0.040 & 0.890\,$\pm$\,0.025 & 0.781\,$\pm$\,0.022 \\
-  CARD genes, logistic regression & 0.951\,$\pm$\,0.004 & 0.874\,$\pm$\,0.026 & 0.907\,$\pm$\,0.017 & 0.819\,$\pm$\,0.029 \\
-  CARD rule (no training) & 0.825\,$\pm$\,0.010 & 0.593\,$\pm$\,0.033 & 0.828\,$\pm$\,0.021 & 0.638\,$\pm$\,0.022 \\
+  Presence/absence, exact proteins & 0.957\,$\pm$\,0.008 & 0.881\,$\pm$\,0.024 & 0.921\,$\pm$\,0.030 & 0.795\,$\pm$\,0.042 \\
+  CARD genes, logistic regression & 0.948\,$\pm$\,0.007 & 0.876\,$\pm$\,0.020 & 0.923\,$\pm$\,0.017 & 0.828\,$\pm$\,0.044 \\
+  CARD rule (no training)$^\dagger$ & 0.825\,$\pm$\,0.010 & 0.593\,$\pm$\,0.033 & 0.828\,$\pm$\,0.021 & 0.638\,$\pm$\,0.022 \\
   \bottomrule
   \end{tabular}
   
@@ -241,28 +248,29 @@ The validation AUPRC used to pick epochs exceeds the test AUPRC by at most 0.026
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.95\linewidth]{figures/macro_metrics_v2.pdf}
-  \caption{Macro AUROC and AUPRC on held-out test genomes (mean $\pm$ sd over 3 seeds) for the random split (left) and the lineage-aware split (right).}
+  \includegraphics[width=\linewidth]{figures/macro_metrics_v3.pdf}
+  \caption{Macro AUROC (dark) and AUPRC (light) on held-out test genomes (mean $\pm$ sd) for the random split (left) and the lineage-aware split (right). Pale-blue rows: original protocol, three seeds.}
   \label{fig:macro}
 \end{figure}
 
 \subsection{Do the embeddings add to gene content?}\label{sec:fusion}
-Table~\ref{tab:fusion} gives the late-fusion results.
+Table~\ref{tab:fusion} gives the late-fusion results (ten seeds).
 \textbf{Embedding head plus one gene-content model.}
-Every fusion of an embedding head with CARD genes beats CARD genes alone, in all three seeds on both splits: the macro AUROC gain ranges from +0.014 to +0.023 and the AUPRC gain from +0.015 to +0.024.
-Against exact-protein presence/absence the gains are smaller and less consistent: +0.000 to +0.014 in AUROC and +0.000 to +0.012 in AUPRC, with the CNN adding nothing on the lineage-aware split (its validation-chosen weight is zero in all three seeds).
+Fusing a head with the CARD model beats the CARD model alone on both splits: macro AUROC gains range from +0.014 to +0.023 and AUPRC gains from +0.007 to +0.029, better in 39 of 40 seed-by-head-by-split comparisons.
+Against presence/absence the gains are smaller: +0.005 to +0.009 in AUROC and +0.005 to +0.019 in AUPRC, still better in most seeds.
 \textbf{Control: two gene-content models.}
-Fusing presence/absence with CARD genes, with no embeddings at all, reaches 0.972 AUROC and 0.923 AUPRC on random splits and 0.930 and 0.841 on lineage-aware splits.
-That is a gain of +0.022 and +0.023 AUROC over CARD genes alone, as large as the gain from any embedding head, and it is better in AUPRC than every head fusion on the random split.
+Fusing presence/absence with CARD genes, with no embeddings at all, reaches 0.973 AUROC and 0.926 AUPRC on random splits and 0.950 and 0.857 on lineage-aware splits.
+That is a gain of +0.025 and +0.027 AUROC over CARD genes alone, larger than the gain from either head, and in AUPRC on the random split (+0.050) it is larger than any head fusion.
 Averaging two different models therefore explains most of the gain of the head fusions.
 \textbf{Head on top of both.}
-Adding a head to the two gene-content models changes macro AUROC by $-$0.001 to +0.005 (AUPRC $-$0.004 to +0.007) across the three heads and two splits, and improves AUROC in only 3 of the 18 seed-by-head comparisons.
-The validation set never gives the head a weight above 0.25. The largest change is for attention on the lineage-aware split (+0.005 AUROC, better in 1 of 3 seeds), which is within seed-to-seed variation.
+Adding a head to the two gene-content models changes macro AUROC by +0.000 to +0.001 (AUPRC $-$0.001 to +0.001) across the two heads and two splits, and improves AUROC in only 15 of 40 seed-by-head-by-split comparisons.
+The validation set never gives the head a weight above 0.25.
 We conclude that, in this setting, the embedding heads add no reliable information to what gene content already provides.
+In the earlier three-seed analysis the Transformer behaved the same way.
 
 \begin{table}[t]
   \centering
-  \caption{Late fusion of an embedding head with a gene-content model (mean $\pm$ sd over 3 seeds; mixing weights are chosen on validation, the test set is scored once). The row `Presence/absence + CARD genes' is the control without embeddings; the last three rows add an embedding head to it.}
+  \caption{Late fusion of an embedding head with a gene-content model (mean $\pm$ sd over 10 seeds; mixing weights are chosen on validation, the test set is scored once). The row `Presence/absence + CARD genes' is the control without embeddings; the last two rows add an embedding head to it.}
   \label{tab:fusion}
   \footnotesize
   \resizebox{\linewidth}{!}{\begin{tabular}{lcccc}
@@ -271,25 +279,74 @@ We conclude that, in this setting, the embedding heads add no reliable informati
   \cmidrule(lr){2-3}\cmidrule(lr){4-5}
   Method & AUROC & AUPRC & AUROC & AUPRC \\
   \midrule
-  Attention + presence/absence & 0.960\,$\pm$\,0.012 & 0.881\,$\pm$\,0.042 & 0.904\,$\pm$\,0.041 & 0.793\,$\pm$\,0.037 \\
-  Attention + CARD genes & 0.964\,$\pm$\,0.003 & 0.896\,$\pm$\,0.030 & 0.930\,$\pm$\,0.028 & 0.834\,$\pm$\,0.031 \\
-  Transformer + presence/absence & 0.959\,$\pm$\,0.013 & 0.880\,$\pm$\,0.041 & 0.904\,$\pm$\,0.024 & 0.790\,$\pm$\,0.024 \\
-  Transformer + CARD genes & 0.964\,$\pm$\,0.003 & 0.891\,$\pm$\,0.025 & 0.929\,$\pm$\,0.019 & 0.835\,$\pm$\,0.028 \\
-  1D CNN + presence/absence & 0.956\,$\pm$\,0.015 & 0.873\,$\pm$\,0.040 & 0.890\,$\pm$\,0.025 & 0.781\,$\pm$\,0.022 \\
-  1D CNN + CARD genes & 0.969\,$\pm$\,0.003 & 0.898\,$\pm$\,0.024 & 0.927\,$\pm$\,0.022 & 0.840\,$\pm$\,0.023 \\
+  Attention + presence/absence & 0.966\,$\pm$\,0.008 & 0.899\,$\pm$\,0.026 & 0.929\,$\pm$\,0.030 & 0.805\,$\pm$\,0.039 \\
+  Attention + CARD genes & 0.966\,$\pm$\,0.006 & 0.901\,$\pm$\,0.020 & 0.936\,$\pm$\,0.025 & 0.835\,$\pm$\,0.047 \\
+  1D CNN + presence/absence & 0.961\,$\pm$\,0.008 & 0.885\,$\pm$\,0.025 & 0.927\,$\pm$\,0.029 & 0.802\,$\pm$\,0.037 \\
+  1D CNN + CARD genes & 0.968\,$\pm$\,0.005 & 0.905\,$\pm$\,0.019 & 0.945\,$\pm$\,0.018 & 0.845\,$\pm$\,0.041 \\
   \midrule
-  Presence/absence alone & 0.954\,$\pm$\,0.014 & 0.872\,$\pm$\,0.040 & 0.890\,$\pm$\,0.025 & 0.781\,$\pm$\,0.022 \\
-  CARD genes alone & 0.951\,$\pm$\,0.004 & 0.874\,$\pm$\,0.026 & 0.907\,$\pm$\,0.017 & 0.819\,$\pm$\,0.029 \\
-  Presence/absence + CARD genes (gene content only) & 0.972\,$\pm$\,0.007 & 0.923\,$\pm$\,0.026 & 0.930\,$\pm$\,0.013 & 0.841\,$\pm$\,0.019 \\
-  Presence/absence + CARD genes + Attention & 0.972\,$\pm$\,0.007 & 0.923\,$\pm$\,0.026 & 0.935\,$\pm$\,0.020 & 0.848\,$\pm$\,0.029 \\
-  Presence/absence + CARD genes + Transformer & 0.972\,$\pm$\,0.007 & 0.923\,$\pm$\,0.026 & 0.928\,$\pm$\,0.011 & 0.837\,$\pm$\,0.024 \\
-  Presence/absence + CARD genes + 1D CNN & 0.972\,$\pm$\,0.007 & 0.921\,$\pm$\,0.023 & 0.932\,$\pm$\,0.016 & 0.842\,$\pm$\,0.020 \\
+  Presence/absence alone & 0.957\,$\pm$\,0.008 & 0.881\,$\pm$\,0.024 & 0.921\,$\pm$\,0.030 & 0.795\,$\pm$\,0.042 \\
+  CARD genes alone & 0.948\,$\pm$\,0.007 & 0.876\,$\pm$\,0.020 & 0.923\,$\pm$\,0.017 & 0.828\,$\pm$\,0.044 \\
+  Presence/absence + CARD genes (gene content only) & 0.973\,$\pm$\,0.005 & 0.926\,$\pm$\,0.018 & 0.950\,$\pm$\,0.019 & 0.857\,$\pm$\,0.041 \\
+  Presence/absence + CARD genes + Attention & 0.973\,$\pm$\,0.005 & 0.925\,$\pm$\,0.019 & 0.951\,$\pm$\,0.020 & 0.857\,$\pm$\,0.044 \\
+  Presence/absence + CARD genes + 1D CNN & 0.974\,$\pm$\,0.005 & 0.924\,$\pm$\,0.019 & 0.951\,$\pm$\,0.018 & 0.859\,$\pm$\,0.040 \\
   \bottomrule
   \end{tabular}}
 \end{table}
 
+\subsection{Is the comparison unfair to the embeddings?}\label{sec:fair}
+\textbf{Tuning and training budget.}
+The original attention head reached an AUROC of 0.918 (three seeds, 30 epochs, best epoch 27 to 30), so it was probably under-trained.
+With the longer budget the tuned head reaches 0.942 over ten seeds, a gain of +0.024, and the gap to presence/absence shrinks from 0.035 (the same three seeds) to 0.015 (ten seeds).
+Within the grid, test AUROC for attention ranges over 0.930 to 0.946 (random) and 0.840 to 0.884 (lineage-aware) across configurations, and for the CNN over 0.903 to 0.937 and 0.844 to 0.902, so no configuration in the grid closes the gap to the gene-content models (best AUROC of any configuration on the random split: 0.946, against 0.957 for presence/absence).
+
+\textbf{Longer window and larger encoder.}
+Table~\ref{tab:emb} holds the head and the seeds fixed (seeds 0 to 2) and changes the embeddings.
+Lengthening the window to 1{,}024 residues for the 18.8\% of proteins above 512 changes attention's random-split AUROC by $-$0.001 and AUPRC by $-$0.009, and the CNN's by +0.001 and $-$0.003.
+The one visible gain is attention on the lineage-aware split (AUROC +0.023, better in 2 of 3 seeds; AUPRC +0.041, better in 3 of 3), which still leaves it 0.048 AUPRC behind presence/absence on the same seeds.
+The larger encoder does not help either: ESM-2 150M changes attention's AUROC by $-$0.003 (random) and $-$0.019 (lineage-aware), and lowers the CNN's in every cell (AUROC $-$0.012 and $-$0.022).
+Attention's AUPRC is slightly higher with 150M (+0.008 and +0.017, better in 2 of 3 and 2 of 3 seeds), too small and inconsistent to count with three seeds.
+Neither change comes near the gene-content models.
+
+\begin{table}[t]
+  \centering
+  \caption{Same heads, same seeds (0 to 2), different protein embeddings; macro test scores, mean over three seeds.}
+  \label{tab:emb}
+  \footnotesize
+  \begin{tabular}{lcccc}
+  \toprule
+  & \multicolumn{2}{c}{Random split} & \multicolumn{2}{c}{Lineage-aware split} \\
+  \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+  Head and encoder & AUROC & AUPRC & AUROC & AUPRC \\
+  \midrule
+  Attention, ESM-2 35M, 512 residues & 0.945 & 0.826 & 0.850 & 0.692 \\
+  Attention, ESM-2 35M, 1{,}024 residues & 0.944 & 0.817 & 0.873 & 0.733 \\
+  Attention, ESM-2 150M, 1{,}024 residues & 0.942 & 0.834 & 0.832 & 0.709 \\
+  \midrule
+  1D CNN, ESM-2 35M, 512 residues & 0.935 & 0.798 & 0.874 & 0.726 \\
+  1D CNN, ESM-2 35M, 1{,}024 residues & 0.936 & 0.795 & 0.871 & 0.725 \\
+  1D CNN, ESM-2 150M, 1{,}024 residues & 0.923 & 0.765 & 0.852 & 0.710 \\
+  \midrule
+  Presence/absence & 0.954 & 0.872 & 0.890 & 0.781 \\
+  CARD genes & 0.951 & 0.874 & 0.907 & 0.819 \\
+  \bottomrule
+  \end{tabular}
+  
+\end{table}
+
+\subsection{Proteins not seen in training}\label{sec:novel}
+Presence/absence cannot score a protein it has never seen as a distinct feature, which is where embeddings should help.
+For every resistant test genome and antibiotic we find its determinant proteins, the CARD genes of the antibiotic's drug class that are carried by at most half of all genomes, and call the genome \emph{novel} if none of these exact protein sequences occurs in any training genome, \emph{rare} if the best-known one occurs in one or two, and \emph{familiar} otherwise.
+We fix each model's threshold at 95\% specificity on the validation genomes and report the share of resistant test genomes it catches, pooled over the ten seeds, with intervals from resampling genomes.
+Few genomes qualify: on the random split 111 genome--antibiotic pairs (52 genomes) are novel and on the lineage-aware split 216 (121).
+For familiar determinants the attention head catches 82\% against 90\% for presence/absence on the random split and 72\% against 84\% on the lineage-aware split.
+For novel determinants it catches 81\% against 80\% and 67\% against 67\%, a difference of +1 points (95\% interval $-$11 to +14) and 0 points (95\% interval $-$8 to +8).
+Counting novel and rare together the difference is $-$5 points (95\% interval $-$15 to +5) and $-$6 points (95\% interval $-$12 to +2).
+The CNN does worse than presence/absence on novel determinants ($-$19 points (95\% interval $-$31 to $-$7) on the random split).
+The heads therefore close the gap to presence/absence exactly where presence/absence has no direct feature, but do not overtake it; the intervals are wide and include zero, and presence/absence can still score a novel variant through the other proteins that travel with it.
+Both are consistent with the main result, and neither supports a claim that the embeddings generalise better to unseen resistance proteins.
+
 \subsection{Per-antibiotic results}
-Table~\ref{tab:per} shows test AUROC per antibiotic on the random splits (mean over the three seeds).
+Table~\ref{tab:per} shows test AUROC per antibiotic on the random splits (mean over the three seeds of the original protocol, which is also the protocol of the attention analysis below).
 The attention head scores 0.94 or more for ciprofloxacin, ceftriaxone, tetracycline, trimethoprim--sulfamethoxazole, ceftazidime, sulfisoxazole, levofloxacin, gentamicin, tobramycin and aztreonam,
 and is weaker for ampicillin (0.890), cefoxitin (0.816), amoxicillin--clavulanic acid (0.825) and cefotaxime (0.729, with only 57 tested genomes).
 Presence/absence is ahead of attention for all of these hard cases (ampicillin 0.981, cefoxitin 0.944, amoxicillin--clavulanic acid 0.948), and compared with the attention head the largest gaps are for beta-lactams.
@@ -320,49 +377,52 @@ For quinolones, CARD's homolog models do not describe the usual determinants (po
   \centering
   \includegraphics[width=0.78\linewidth]{figures/attention_vs_card.pdf}
   \caption{Fraction of resistant test genomes in which the ten proteins ranked highest by the attention head for an antibiotic include a CARD gene of that drug class (green), against the chance level (black ticks); number of resistant genomes in brackets.
-  Only CARD genes carried by at most half of all genomes are counted. Averages over the six runs (3 random, 3 lineage-aware splits) with enough genomes.}
+  Only CARD genes carried by at most half of all genomes are counted. Averages over the six runs (3 random, 3 lineage-aware splits; original-protocol attention head) with enough genomes.}
   \label{fig:attn}
 \end{figure}
 
 \section{Discussion}
 \paragraph{Aggregation matters, within the embeddings.}
-With identical embeddings, learned aggregation is far better than uniform averaging: macro AUROC rises from 0.815 (mean pooling) to 0.918--0.920 for the three best heads, and from 0.733 to 0.862--0.870 on the lineage-aware split.
+With identical embeddings, learned aggregation is far better than uniform averaging: macro AUROC rises from 0.815 (mean pooling) to 0.942 (tuned attention), and from 0.733 to 0.875 on the lineage-aware split.
 For the aminoglycosides, the attention analysis supports the explanation that a few resistance proteins are diluted in a mean over $\approx 4{,}700$ vectors and that attention recovers them; we have no equivalent evidence for the other drug classes.
 
 \paragraph{Embeddings do not beat gene content, and add nothing reliable to it.}
-A linear model on which proteins a genome carries is stronger than any head on the embeddings, on both splits, and the gap is largest for beta-lactam antibiotics.
-Fusing a head with a gene-content model helps, but fusing two gene-content models helps as much, and a head added to both is neutral. The head's errors are therefore not systematically different from those that a second gene-content view already corrects.
-We can only offer untested explanations: one embedding per protein, mean-pooled and truncated to 512 residues, may blur the small sequence differences that separate a resistance allele from its susceptible relative;
+A linear model on which proteins a genome carries is stronger than any head on the embeddings, and the gap is largest on the lineage-aware split and in AUPRC.
+A fair-tuning check narrows the gap on the random split (attention is statistically level with the CARD model in AUROC) but not elsewhere, and a longer window and a larger encoder do not close it: a 1{,}024-residue window helps attention only on the lineage-aware split, and ESM-2 150M does not help at all, so the gap is not simply a matter of truncation or of a small encoder.
+Fusing a head with a gene-content model helps, but fusing two gene-content models helps more, and a head added to both is neutral. The head's errors are therefore not systematically different from those that a second gene-content view already corrects.
+On resistance proteins that never occur in training, where exact-match presence/absence has no direct feature, the heads match it but do not beat it.
+We can only offer untested explanations for the overall pattern: one embedding per protein, mean-pooled, may blur the small sequence differences that separate a resistance allele from its susceptible relative;
 a presence/absence model sees about 200{,}000 exact variants directly; and heads with a few hundred thousand parameters trained on about 4{,}800 genomes may be data-limited.
-Whether embeddings help on proteins never seen in training, which exact-match presence/absence cannot score, is not answered by these experiments.
 
 \paragraph{Set versus order.}
-The two heads that treat the genome as a set (attention, Transformer) are at least as good as the CNN, which reads genome order, and clearly better than the BiLSTM.
-Order in these assemblies is partly an artefact of how contigs are arranged, so the absence of an advantage should not be read as evidence that gene neighbourhood is uninformative.
+The attention and Transformer heads, which treat the genome as a set, are at least as good as the CNN, which reads genome order, and clearly better than the BiLSTM; on the lineage-aware split the tuned CNN is, if anything, ahead of attention, within the seed spread.
+Order in these assemblies is partly an artefact of how contigs are arranged, so the absence of a clear advantage should not be read as evidence that gene neighbourhood is uninformative.
 
 \section{Limitations}\label{sec:limits}
-Even the lineage-aware split is a proxy: it is built from accessory-protein similarity, not from a phylogenetic tree, and with three seeds the standard deviations themselves are rough.
-The random split is optimistic, as the drop on the lineage-aware split shows.
-Several random-split runs hit the 30-epoch cap, so every head may be slightly under-trained.
+Even the lineage-aware split is a proxy: it is built from accessory-protein similarity, not from a phylogenetic tree.
+The ten seeds share genomes across their test sets, so the paired $p$-values are indicative and the seed counts are the safer summary.
+Only attention and the CNN were tuned, with a four-configuration grid on one seed of each split; the Transformer, BiLSTM and mean-pooling heads keep the original budget, and a wider search or longer training might lift the heads further.
+The tuning moved the attention head by about 0.024 AUROC, so we cannot exclude that a different training recipe closes more of the gap.
 The fusion weights are chosen on the validation genomes from a small grid, and the fusion uses heads that were trained and early-stopped separately rather than a jointly trained model, which could use the embeddings differently.
-Embeddings come from one small encoder (ESM-2 35M) truncated at 512 residues; 42\% of the confident CARD hits (5{,}095 of 12{,}046) are longer than 512 residues, against 18.8\% of all proteins, so truncation affects resistance genes more than average.
-We did not test a longer window (ESM-2 accepts up to 1{,}024 residues), a larger encoder, or fine-tuning.
+We tried two encoders (ESM-2 35M and 150M) and two window lengths; 42\% of the confident CARD hits (5{,}095 of 12{,}046) are longer than 512 residues, against 18.8\% of all proteins, and proteins longer than 1{,}024 residues are still truncated.
+We did not test larger encoders (650M and above) or fine-tuning.
+The unseen-variant analysis has few qualifying genomes, and the per-antibiotic table and attention analysis use the original-protocol heads.
 The CARD baselines use protein-homolog models only and miss resistance by point mutation.
 Roughly seventeen of the 37 antibiotics, including the carbapenems, have too few resistant test genomes to be averaged.
-The end-to-end baseline of an earlier version of this work (a CNN trained from scratch on 64 random proteins per genome) was not repeated under the present protocol and is no longer reported.
 
 \section{Conclusion and future work}
 Embedding every distinct protein once with a pretrained protein language model makes genome-level resistance prediction over all of a genome's proteins
-practical on a single GPU, and learned aggregation (attention, Transformer or CNN heads) is much better than averaging.
-However, under a protocol with a held-out test set, equal budgets, three seeds and a lineage-aware split, these heads reach macro AUROC 0.918--0.920 on random splits and 0.835--0.870 on lineage-aware splits,
-and a logistic regression on gene presence/absence is stronger on both (0.954 and 0.890).
-Fusing the scores helps, but the gain comes from combining two models, not from the embeddings: presence/absence plus CARD genes reaches 0.972 and 0.930 macro AUROC on random and lineage-aware splits without any embedding, and adding a head on top changes it by $-$0.001 to +0.005.
+practical on a single GPU, and learned aggregation is much better than averaging.
+However, under a protocol with a held-out test set, a lineage-aware split, a tuning check and ten seeds, the tuned attention and CNN heads reach macro AUROC 0.942 and 0.935 on random splits and 0.875 and 0.895 on lineage-aware splits,
+and logistic regression on gene content is stronger or level (presence/absence 0.957 and 0.921; CARD genes 0.948 and 0.923), with a larger lead in AUPRC and on lineage-aware splits.
+Fusing the scores helps, but the gain comes from combining two models, not from the embeddings: presence/absence plus CARD genes reaches 0.973 and 0.950 macro AUROC without any embedding, and adding a head on top changes it by +0.000 to +0.001.
+A longer protein window and a larger encoder (ESM-2 150M) do not close the gap, and on resistance proteins never seen in training the heads match presence/absence but do not beat it.
 The attention head does recover known aminoglycoside-resistance genes, which is where its predictions are interpretable.
-Our results do not rule out gains from other choices. Next we will test a jointly trained combined model, longer protein windows and larger or fine-tuned encoders, and other species in the corpus.
+Our results do not rule out gains from other choices. Next we will test a jointly trained combined model, larger or fine-tuned encoders, and other species in the corpus.
 
 \section*{Data and code availability}
 The dataset is publicly available on Hugging Face \citep{bacbench}. Code, trained heads, metrics, splits and logs are available at \url{https://github.com/singam96/bacbench-slm}.
-Embeddings can be regenerated with the provided scripts in roughly an hour on a single RTX A5000-class GPU.
+The 35M embeddings can be regenerated with the provided scripts in roughly an hour on a single RTX A5000-class GPU; the tuned head scores, fusion outputs and unseen-variant records are in the repository.
 
 \begin{thebibliography}{99}
 \bibitem[Alcock et~al.(2020)]{alcock2020}

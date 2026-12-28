@@ -16,7 +16,11 @@ has two tasks:
 The original project was titled "AMR prediction" but only predicted gene function and never loaded
 resistance labels. That gap is now closed by the AMR task.
 
-## Current results (AMR), protocol v2 (2026-12)
+## Latest (2026-12-29): protocol v3 follow-up
+
+Tuned attention/CNN, ten seeds, longer window, ESM-2 150M, unseen variants: see the top of `results/README.md`. Headline: tuned attention 0.942 / 0.875 AUROC (random / lineage) vs presence/absence 0.957 / 0.921 and CARD genes 0.948 / 0.923; fusion and fair-test checks do not change the conclusion. Papers and slides are updated to v3; the v2 table below is the original three-seed protocol.
+
+## Protocol v2 results (2026-12)
 
 Held-out test genomes, three seeds, equal budget for all heads, random and lineage-aware splits; see
 `results/README.md` for the protocol and file layout. Macro over antibiotics with >= 10 resistant test

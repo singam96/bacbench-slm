@@ -1,0 +1,809 @@
+{
+  "macro": {
+    "auprc": 0.7746601905896536,
+    "auroc": 0.8970406849758321,
+    "n_evaluated": 24
+  },
+  "per_antibiotic": [
+    {
+      "antibiotic": "amikacin",
+      "n": 247,
+      "n_resistant": 8,
+      "auprc": 0.15231336932629347,
+      "auroc": 0.7364016736401674
+    },
+    {
+      "antibiotic": "ceftriaxone",
+      "n": 515,
+      "n_resistant": 90,
+      "auprc": 0.9350385452186085,
+      "auroc": 0.9773856209150327
+    },
+    {
+      "antibiotic": "cefazolin",
+      "n": 127,
+      "n_resistant": 69,
+      "auprc": 0.9798740384547528,
+      "auroc": 0.9675162418790604
+    },
+    {
+      "antibiotic": "piperacillin-tazobactam",
+      "n": 130,
+      "n_resistant": 17,
+      "auprc": 0.8071770730368879,
+      "auroc": 0.9380530973451326
+    },
+    {
+      "antibiotic": "ampicillin",
+      "n": 609,
+      "n_resistant": 295,
+      "auprc": 0.9037440264526193,
+      "auroc": 0.8877145633164202
+    },
+    {
+      "antibiotic": "amoxicillin-clavulanic acid",
+      "n": 466,
+      "n_resistant": 29,
+      "auprc": 0.34133797845879704,
+      "auroc": 0.9184881243588732
+    },
+    {
+      "antibiotic": "cefepime",
+      "n": 239,
+      "n_resistant": 123,
+      "auprc": 0.92488348931807,
+      "auroc": 0.912811886739557
+    },
+    {
+      "antibiotic": "ciprofloxacin",
+      "n": 614,
+      "n_resistant": 151,
+      "auprc": 0.7734310426553392,
+      "auroc": 0.8958991889920329
+    },
+    {
+      "antibiotic": "gentamicin",
+      "n": 605,
+      "n_resistant": 76,
+      "auprc": 0.9301062447934463,
+      "auroc": 0.9855735747686797
+    },
+    {
+      "antibiotic": "meropenem",
+      "n": 597,
+      "n_resistant": 9,
+      "auprc": 0.5911656329618238,
+      "auroc": 0.9935752078609221
+    },
+    {
+      "antibiotic": "ertapenem",
+      "n": 246,
+      "n_resistant": 16,
+      "auprc": 0.5420833001844585,
+      "auroc": 0.7641304347826087
+    },
+    {
+      "antibiotic": "azithromycin",
+      "n": 464,
+      "n_resistant": 14,
+      "auprc": 0.454693414067181,
+      "auroc": 0.8893650793650794
+    },
+    {
+      "antibiotic": "erythromycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "chloramphenicol",
+      "n": 459,
+      "n_resistant": 57,
+      "auprc": 0.7186758457555187,
+      "auroc": 0.9480666841232435
+    },
+    {
+      "antibiotic": "ceftazidime",
+      "n": 231,
+      "n_resistant": 146,
+      "auprc": 0.9884366233857946,
+      "auroc": 0.9796937953263498
+    },
+    {
+      "antibiotic": "cefotaxime",
+      "n": 118,
+      "n_resistant": 116,
+      "auprc": 0.9855732179105683,
+      "auroc": 0.5474137931034483
+    },
+    {
+      "antibiotic": "clindamycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "imipenem",
+      "n": 206,
+      "n_resistant": 10,
+      "auprc": 0.7609408007035947,
+      "auroc": 0.8872448979591836
+    },
+    {
+      "antibiotic": "colistin",
+      "n": 101,
+      "n_resistant": 2,
+      "auprc": 0.5204081628471613,
+      "auroc": 0.7626262626262627
+    },
+    {
+      "antibiotic": "cefoxitin",
+      "n": 517,
+      "n_resistant": 44,
+      "auprc": 0.35444145598988075,
+      "auroc": 0.8271189698251009
+    },
+    {
+      "antibiotic": "aztreonam",
+      "n": 112,
+      "n_resistant": 41,
+      "auprc": 0.9428771811421903,
+      "auroc": 0.9797320508416353
+    },
+    {
+      "antibiotic": "doripenem",
+      "n": 14,
+      "n_resistant": 7,
+      "auprc": 0.6293650887788287,
+      "auroc": 0.5714285714285714
+    },
+    {
+      "antibiotic": "ampicillin-sulbactam",
+      "n": 24,
+      "n_resistant": 24,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "trimethoprim-sulfamethoxazole",
+      "n": 508,
+      "n_resistant": 91,
+      "auprc": 0.830885749930597,
+      "auroc": 0.961788810709674
+    },
+    {
+      "antibiotic": "tobramycin",
+      "n": 124,
+      "n_resistant": 17,
+      "auprc": 0.7205104306386598,
+      "auroc": 0.9307311709730621
+    },
+    {
+      "antibiotic": "tetracycline",
+      "n": 597,
+      "n_resistant": 351,
+      "auprc": 0.925857443356982,
+      "auroc": 0.869594422439951
+    },
+    {
+      "antibiotic": "ceftiofur",
+      "n": 18,
+      "n_resistant": 6,
+      "auprc": 0.640740744162489,
+      "auroc": 0.6944444444444444
+    },
+    {
+      "antibiotic": "nalidixic acid",
+      "n": 464,
+      "n_resistant": 40,
+      "auprc": 0.22953015063331167,
+      "auroc": 0.7977004716981132
+    },
+    {
+      "antibiotic": "levofloxacin",
+      "n": 141,
+      "n_resistant": 69,
+      "auprc": 0.9668523784894347,
+      "auroc": 0.9667874396135265
+    },
+    {
+      "antibiotic": "penicillin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "nitrofurantoin",
+      "n": 27,
+      "n_resistant": 5,
+      "auprc": 0.22751323345792374,
+      "auroc": 0.4181818181818182
+    },
+    {
+      "antibiotic": "oxacillin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "streptomycin",
+      "n": 369,
+      "n_resistant": 100,
+      "auprc": 0.7499341894804021,
+      "auroc": 0.847546468401487
+    },
+    {
+      "antibiotic": "sulfamethoxazole",
+      "n": 96,
+      "n_resistant": 55,
+      "auprc": 0.9036151221897288,
+      "auroc": 0.8740576496674057
+    },
+    {
+      "antibiotic": "kanamycin",
+      "n": 16,
+      "n_resistant": 2,
+      "auprc": 0.11858974769711494,
+      "auroc": 0.2142857142857143
+    },
+    {
+      "antibiotic": "telithromycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "sulfisoxazole",
+      "n": 368,
+      "n_resistant": 75,
+      "auprc": 0.9213448319048618,
+      "auroc": 0.9745620022753128
+    }
+  ],
+  "epoch": 25,
+  "embedding": {
+    "model": "facebook/esm2_t12_35M_UR50D",
+    "dim": 480,
+    "n_proteins": 1353564
+  },
+  "seed": 8,
+  "max_epochs": 60,
+  "patience": 10,
+  "val_macro": {
+    "auprc": 0.7746601905896536,
+    "auroc": 0.8970406849758321,
+    "n_evaluated": 24
+  },
+  "val_per_antibiotic": [
+    {
+      "antibiotic": "amikacin",
+      "n": 247,
+      "n_resistant": 8,
+      "auprc": 0.15231336932629347,
+      "auroc": 0.7364016736401674
+    },
+    {
+      "antibiotic": "ceftriaxone",
+      "n": 515,
+      "n_resistant": 90,
+      "auprc": 0.9350385452186085,
+      "auroc": 0.9773856209150327
+    },
+    {
+      "antibiotic": "cefazolin",
+      "n": 127,
+      "n_resistant": 69,
+      "auprc": 0.9798740384547528,
+      "auroc": 0.9675162418790604
+    },
+    {
+      "antibiotic": "piperacillin-tazobactam",
+      "n": 130,
+      "n_resistant": 17,
+      "auprc": 0.8071770730368879,
+      "auroc": 0.9380530973451326
+    },
+    {
+      "antibiotic": "ampicillin",
+      "n": 609,
+      "n_resistant": 295,
+      "auprc": 0.9037440264526193,
+      "auroc": 0.8877145633164202
+    },
+    {
+      "antibiotic": "amoxicillin-clavulanic acid",
+      "n": 466,
+      "n_resistant": 29,
+      "auprc": 0.34133797845879704,
+      "auroc": 0.9184881243588732
+    },
+    {
+      "antibiotic": "cefepime",
+      "n": 239,
+      "n_resistant": 123,
+      "auprc": 0.92488348931807,
+      "auroc": 0.912811886739557
+    },
+    {
+      "antibiotic": "ciprofloxacin",
+      "n": 614,
+      "n_resistant": 151,
+      "auprc": 0.7734310426553392,
+      "auroc": 0.8958991889920329
+    },
+    {
+      "antibiotic": "gentamicin",
+      "n": 605,
+      "n_resistant": 76,
+      "auprc": 0.9301062447934463,
+      "auroc": 0.9855735747686797
+    },
+    {
+      "antibiotic": "meropenem",
+      "n": 597,
+      "n_resistant": 9,
+      "auprc": 0.5911656329618238,
+      "auroc": 0.9935752078609221
+    },
+    {
+      "antibiotic": "ertapenem",
+      "n": 246,
+      "n_resistant": 16,
+      "auprc": 0.5420833001844585,
+      "auroc": 0.7641304347826087
+    },
+    {
+      "antibiotic": "azithromycin",
+      "n": 464,
+      "n_resistant": 14,
+      "auprc": 0.454693414067181,
+      "auroc": 0.8893650793650794
+    },
+    {
+      "antibiotic": "erythromycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "chloramphenicol",
+      "n": 459,
+      "n_resistant": 57,
+      "auprc": 0.7186758457555187,
+      "auroc": 0.9480666841232435
+    },
+    {
+      "antibiotic": "ceftazidime",
+      "n": 231,
+      "n_resistant": 146,
+      "auprc": 0.9884366233857946,
+      "auroc": 0.9796937953263498
+    },
+    {
+      "antibiotic": "cefotaxime",
+      "n": 118,
+      "n_resistant": 116,
+      "auprc": 0.9855732179105683,
+      "auroc": 0.5474137931034483
+    },
+    {
+      "antibiotic": "clindamycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "imipenem",
+      "n": 206,
+      "n_resistant": 10,
+      "auprc": 0.7609408007035947,
+      "auroc": 0.8872448979591836
+    },
+    {
+      "antibiotic": "colistin",
+      "n": 101,
+      "n_resistant": 2,
+      "auprc": 0.5204081628471613,
+      "auroc": 0.7626262626262627
+    },
+    {
+      "antibiotic": "cefoxitin",
+      "n": 517,
+      "n_resistant": 44,
+      "auprc": 0.35444145598988075,
+      "auroc": 0.8271189698251009
+    },
+    {
+      "antibiotic": "aztreonam",
+      "n": 112,
+      "n_resistant": 41,
+      "auprc": 0.9428771811421903,
+      "auroc": 0.9797320508416353
+    },
+    {
+      "antibiotic": "doripenem",
+      "n": 14,
+      "n_resistant": 7,
+      "auprc": 0.6293650887788287,
+      "auroc": 0.5714285714285714
+    },
+    {
+      "antibiotic": "ampicillin-sulbactam",
+      "n": 24,
+      "n_resistant": 24,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "trimethoprim-sulfamethoxazole",
+      "n": 508,
+      "n_resistant": 91,
+      "auprc": 0.830885749930597,
+      "auroc": 0.961788810709674
+    },
+    {
+      "antibiotic": "tobramycin",
+      "n": 124,
+      "n_resistant": 17,
+      "auprc": 0.7205104306386598,
+      "auroc": 0.9307311709730621
+    },
+    {
+      "antibiotic": "tetracycline",
+      "n": 597,
+      "n_resistant": 351,
+      "auprc": 0.925857443356982,
+      "auroc": 0.869594422439951
+    },
+    {
+      "antibiotic": "ceftiofur",
+      "n": 18,
+      "n_resistant": 6,
+      "auprc": 0.640740744162489,
+      "auroc": 0.6944444444444444
+    },
+    {
+      "antibiotic": "nalidixic acid",
+      "n": 464,
+      "n_resistant": 40,
+      "auprc": 0.22953015063331167,
+      "auroc": 0.7977004716981132
+    },
+    {
+      "antibiotic": "levofloxacin",
+      "n": 141,
+      "n_resistant": 69,
+      "auprc": 0.9668523784894347,
+      "auroc": 0.9667874396135265
+    },
+    {
+      "antibiotic": "penicillin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "nitrofurantoin",
+      "n": 27,
+      "n_resistant": 5,
+      "auprc": 0.22751323345792374,
+      "auroc": 0.4181818181818182
+    },
+    {
+      "antibiotic": "oxacillin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "streptomycin",
+      "n": 369,
+      "n_resistant": 100,
+      "auprc": 0.7499341894804021,
+      "auroc": 0.847546468401487
+    },
+    {
+      "antibiotic": "sulfamethoxazole",
+      "n": 96,
+      "n_resistant": 55,
+      "auprc": 0.9036151221897288,
+      "auroc": 0.8740576496674057
+    },
+    {
+      "antibiotic": "kanamycin",
+      "n": 16,
+      "n_resistant": 2,
+      "auprc": 0.11858974769711494,
+      "auroc": 0.2142857142857143
+    },
+    {
+      "antibiotic": "telithromycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "sulfisoxazole",
+      "n": 368,
+      "n_resistant": 75,
+      "auprc": 0.9213448319048618,
+      "auroc": 0.9745620022753128
+    }
+  ],
+  "test_macro": {
+    "auprc": 0.6408190770109725,
+    "auroc": 0.858653929854166,
+    "n_evaluated": 16
+  },
+  "test_per_antibiotic": [
+    {
+      "antibiotic": "amikacin",
+      "n": 271,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "ceftriaxone",
+      "n": 565,
+      "n_resistant": 50,
+      "auprc": 0.6989959678742044,
+      "auroc": 0.894135922330097
+    },
+    {
+      "antibiotic": "cefazolin",
+      "n": 238,
+      "n_resistant": 49,
+      "auprc": 0.7194032298130412,
+      "auroc": 0.86977648202138
+    },
+    {
+      "antibiotic": "piperacillin-tazobactam",
+      "n": 250,
+      "n_resistant": 2,
+      "auprc": 0.02414937736466527,
+      "auroc": 0.469758064516129
+    },
+    {
+      "antibiotic": "ampicillin",
+      "n": 578,
+      "n_resistant": 253,
+      "auprc": 0.807688059400878,
+      "auroc": 0.8302341137123745
+    },
+    {
+      "antibiotic": "amoxicillin-clavulanic acid",
+      "n": 522,
+      "n_resistant": 16,
+      "auprc": 0.2718072272837162,
+      "auroc": 0.8058300395256917
+    },
+    {
+      "antibiotic": "cefepime",
+      "n": 266,
+      "n_resistant": 17,
+      "auprc": 0.37197412247330985,
+      "auroc": 0.8948736120954406
+    },
+    {
+      "antibiotic": "ciprofloxacin",
+      "n": 569,
+      "n_resistant": 27,
+      "auprc": 0.3727680380275027,
+      "auroc": 0.8786387863878639
+    },
+    {
+      "antibiotic": "gentamicin",
+      "n": 574,
+      "n_resistant": 54,
+      "auprc": 0.9907407462596893,
+      "auroc": 0.9980769230769231
+    },
+    {
+      "antibiotic": "meropenem",
+      "n": 575,
+      "n_resistant": 1,
+      "auprc": 0.0028571428265422583,
+      "auroc": 0.39198606271777003
+    },
+    {
+      "antibiotic": "ertapenem",
+      "n": 270,
+      "n_resistant": 2,
+      "auprc": 0.009520829655230045,
+      "auroc": 0.38619402985074625
+    },
+    {
+      "antibiotic": "azithromycin",
+      "n": 322,
+      "n_resistant": 2,
+      "auprc": 1.0,
+      "auroc": 1.0
+    },
+    {
+      "antibiotic": "erythromycin",
+      "n": 1,
+      "n_resistant": 1,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "chloramphenicol",
+      "n": 321,
+      "n_resistant": 9,
+      "auprc": 0.3343835590912836,
+      "auroc": 0.8945868945868946
+    },
+    {
+      "antibiotic": "ceftazidime",
+      "n": 274,
+      "n_resistant": 33,
+      "auprc": 0.5479510998724004,
+      "auroc": 0.8587954231107757
+    },
+    {
+      "antibiotic": "cefotaxime",
+      "n": 27,
+      "n_resistant": 25,
+      "auprc": 0.9351269080176063,
+      "auroc": 0.42000000000000004
+    },
+    {
+      "antibiotic": "clindamycin",
+      "n": 1,
+      "n_resistant": 1,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "imipenem",
+      "n": 244,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "colistin",
+      "n": 14,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "cefoxitin",
+      "n": 356,
+      "n_resistant": 24,
+      "auprc": 0.4236006834355641,
+      "auroc": 0.8704819277108434
+    },
+    {
+      "antibiotic": "aztreonam",
+      "n": 234,
+      "n_resistant": 11,
+      "auprc": 0.35875459740403537,
+      "auroc": 0.8719934773746434
+    },
+    {
+      "antibiotic": "doripenem",
+      "n": 1,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "ampicillin-sulbactam",
+      "n": 3,
+      "n_resistant": 2,
+      "auprc": 1.0,
+      "auroc": 1.0
+    },
+    {
+      "antibiotic": "trimethoprim-sulfamethoxazole",
+      "n": 559,
+      "n_resistant": 105,
+      "auprc": 0.78390584952682,
+      "auroc": 0.9080553807426054
+    },
+    {
+      "antibiotic": "tobramycin",
+      "n": 238,
+      "n_resistant": 5,
+      "auprc": 0.6226475508423133,
+      "auroc": 0.8695278969957081
+    },
+    {
+      "antibiotic": "tetracycline",
+      "n": 570,
+      "n_resistant": 228,
+      "auprc": 0.8976606622326262,
+      "auroc": 0.9025212886016211
+    },
+    {
+      "antibiotic": "ceftiofur",
+      "n": 3,
+      "n_resistant": 2,
+      "auprc": 1.0,
+      "auroc": 1.0
+    },
+    {
+      "antibiotic": "nalidixic acid",
+      "n": 322,
+      "n_resistant": 8,
+      "auprc": 0.3678324541542679,
+      "auroc": 0.8180732484076434
+    },
+    {
+      "antibiotic": "levofloxacin",
+      "n": 247,
+      "n_resistant": 11,
+      "auprc": 0.3079294274431992,
+      "auroc": 0.8721109399075501
+    },
+    {
+      "antibiotic": "penicillin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "nitrofurantoin",
+      "n": 21,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "oxacillin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "streptomycin",
+      "n": 308,
+      "n_resistant": 91,
+      "auprc": 0.7871467190154835,
+      "auroc": 0.8721831164227478
+    },
+    {
+      "antibiotic": "sulfamethoxazole",
+      "n": 14,
+      "n_resistant": 5,
+      "auprc": 0.7357143008283202,
+      "auroc": 0.7111111111111111
+    },
+    {
+      "antibiotic": "kanamycin",
+      "n": 3,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "telithromycin",
+      "n": 0,
+      "n_resistant": 0,
+      "auprc": null,
+      "auroc": null
+    },
+    {
+      "antibiotic": "sulfisoxazole",
+      "n": 308,
+      "n_resistant": 76,
+      "auprc": 0.9776518940954837,
+      "auroc": 0.9907554446460981
+    }
+  ]
+}

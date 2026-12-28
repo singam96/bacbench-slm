@@ -10,6 +10,8 @@ out = {}
 for kind in ("random", "lineage"):
     for m in ("attn", "transformer", "cnn"):
         runs = [json.load(open(f)) for f in sorted(glob.glob(f"{root}/fusion3/{kind}_seed*_{m}.json"))]
+        if not runs:
+            continue
         g, t = np.array([r["gene_only_test"][:2] for r in runs]), np.array([r["three_way_test"][:2] for r in runs])
         out[f"{kind}/{m}"] = {
             "gene_only": {"auroc": [g[:, 0].mean(), g[:, 0].std(ddof=1)], "auprc": [g[:, 1].mean(), g[:, 1].std(ddof=1)]},
@@ -21,4 +23,4 @@ for kind in ("random", "lineage"):
 json.dump(out, open(f"{root}/fusion3/summary.json", "w"), indent=1, default=float)
 for k, r in out.items():
     print(f"{k:20s} gene-only {r['gene_only']['auroc'][0]:.3f}/{r['gene_only']['auprc'][0]:.3f}  +head {r['three_way']['auroc'][0]:.3f}/{r['three_way']['auprc'][0]:.3f}  "
-          f"dAUROC {r['diff_auroc']['mean']:+.4f} ({r['diff_auroc']['seeds_better']}/3)  dAUPRC {r['diff_auprc']['mean']:+.4f} ({r['diff_auprc']['seeds_better']}/3)  head weights {r['head_weight_used']}")
+          f"dAUROC {r['diff_auroc']['mean']:+.4f} ({r['diff_auroc']['seeds_better']}/{len(r['head_weight_used'])})  dAUPRC {r['diff_auprc']['mean']:+.4f} ({r['diff_auprc']['seeds_better']}/{len(r['head_weight_used'])})  head weights {r['head_weight_used']}")
