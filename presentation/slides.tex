@@ -1,0 +1,451 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\graphicspath{{../paper/figures/}}
+
+% ---------- placeholders (edit these) ----------
+\newcommand{\confname}{[Conference name]}
+\newcommand{\paperid}{[Paper ID]}
+\newcommand{\sessioninfo}{Session No.\ [\,\,\,]\\Track: [\,\,\,]\\{[Date]}}
+\newcommand{\shorttitle}{Genome-level AMR prediction from protein embeddings}
+
+% ---------- colours ----------
+\definecolor{brand}{HTML}{1B998B}
+\definecolor{branddark}{HTML}{0E5F57}
+\definecolor{amber}{HTML}{E8A317}
+\definecolor{cblue}{HTML}{5AB4E5}
+\definecolor{cpink}{HTML}{D17BAA}
+\definecolor{corange}{HTML}{D96C1B}
+\definecolor{ph}{HTML}{8A8A8A}
+
+\setbeamercolor{structure}{fg=brand}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{frametitle}{fg=white,bg=brand}
+\setbeamercolor{footline}{fg=white,bg=branddark}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{brand}{$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\textcolor{brand}{$\diamond$}}
+\setbeamertemplate{enumerate item}{\textcolor{brand}{\insertenumlabel.}}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercolor{block title}{fg=white,bg=brand}
+\setbeamercolor{block body}{bg=brand!8}
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamertemplate{caption}[numbered]
+\setbeamersize{text margin left=0.7cm,text margin right=0.7cm}
+
+% logo placeholder box
+\newcommand{\logobox}[1]{\tikz[baseline=(b.base)]\node[draw=ph,dashed,rounded corners=2pt,minimum width=#1,minimum height=0.9cm,text=ph,font=\tiny] (b) {Logo};}
+
+\providecommand{\insertframetitle}{}
+% header bar with the frame title and a logo placeholder
+\setbeamertemplate{headline}{%
+  \leavevmode
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.15cm,dp=0cm]{frametitle}
+    \hspace*{0.7cm}\raisebox{0.12cm}{\parbox[b]{0.74\paperwidth}{\usebeamerfont{frametitle}\insertframetitle}}%
+    \hfill
+    \raisebox{0.1cm}{\tikz\node[fill=white,rounded corners=2pt,minimum width=1.9cm,minimum height=0.8cm,text=ph,font=\tiny] {Conference logo};}\hspace*{0.35cm}
+  \end{beamercolorbox}%
+}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{}
+
+% footer bar
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.4ex,dp=1ex]{footline}
+    \hspace*{0.3cm}\tiny\confname\hfill\shorttitle\hfill\insertframenumber\,/\,\inserttotalframenumber\hspace*{0.3cm}
+  \end{beamercolorbox}%
+}
+
+\setlength{\tabcolsep}{4pt}
+
+\title{Genome-level antibiotic resistance prediction in \textit{Escherichia coli} from protein language model embeddings}
+\author{Remya K\textsuperscript{1}, Dr.\ Shibily Joseph\textsuperscript{2}}
+\institute{Government Engineering College, Thrissur}
+
+\begin{document}
+
+% ============ 1. Title ============
+\begin{frame}[plain]
+  \centering
+  \vspace{0.05cm}
+  \logobox{2.6cm}\hspace{0.6cm}\logobox{2.6cm}\hspace{0.6cm}\logobox{2.6cm}\hspace{0.6cm}\logobox{2.6cm}
+
+  \vspace{0.35cm}
+  {\color{brand}\Large\bfseries \paperid}
+
+  \vspace{0.2cm}
+  {\Large\bfseries Genome-level Antibiotic Resistance Prediction\\ in \textit{Escherichia coli} from Protein Language\\ Model Embeddings}
+
+  \vspace{0.3cm}
+  {\normalsize Remya K\textsuperscript{1}, Dr.\ Shibily Joseph\textsuperscript{2}}
+
+  \vspace{0.1cm}
+  {\small Government Engineering College, Thrissur}
+
+  \vspace{0.2cm}
+  {\small \textcolor{ph}{\sessioninfo}}
+\end{frame}
+
+% ============ 2. Outline ============
+\begin{frame}{Outline}
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item Introduction
+    \item Related Works
+    \item Objectives
+    \item Data
+    \item Methodology
+    \item Experimental Results
+    \item Limitations and Future Work
+    \item Conclusion
+    \item References
+  \end{itemize}
+\end{frame}
+
+% ============ 3. Introduction ============
+\begin{frame}{Introduction}
+  \framesubtitle{}
+  \textbf{Antimicrobial resistance (AMR): key points}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \textbf{Problem:} bacteria survive drugs that used to kill them, a growing clinical threat
+    \item \textbf{Today:} phenotypic susceptibility tests take a day or more after culturing the isolate
+    \item \textbf{Opportunity:} whole-genome sequencing is increasingly routine
+    \item \textbf{Goal:} predict the resistance phenotype directly from the genome, so effective treatment starts sooner
+    \item \textbf{Classical approaches:} look up known resistance genes and mutations, or train models on gene presence/absence or $k$-mer features
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Introduction}
+  \textbf{Why a genome is a ``bag'' of proteins}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item A genome is naturally a \emph{set} of proteins; the resistance label belongs to the whole genome
+    \item Resistance is often driven by a tiny subset (a drug-inactivating enzyme, a mutated target) hidden among thousands of unrelated proteins
+    \item This is \textbf{multiple-instance learning}: label on the bag, not on the instances
+    \item \textbf{Protein language models} (ESM-2) give each protein a dense vector learned from evolutionary-scale data
+    \item \textbf{Challenge:} a typical \textit{E.\ coli} genome has $\approx 4{,}700$ distinct proteins; encoding all of them at every training step is too costly
+  \end{itemize}
+\end{frame}
+
+% ============ 5. Related works ============
+\begin{frame}{Related Works}
+  \begin{itemize}\setlength{\itemsep}{0.28em}\small
+    \item \textbf{Alcock et al.\ (2020), Feldgarden et al.\ (2019):} CARD and AMRFinder match sequences against catalogues of known resistance genes. Interpretable, but limited to what is catalogued
+    \item \textbf{Arango-Argoty et al.\ (2018):} DeepARG, deep learning to find resistance genes in metagenomes
+    \item \textbf{Moradigaravand et al.\ (2018):} predict resistance in \textit{E.\ coli} from pan-genome content
+    \item \textbf{Nguyen et al.\ (2019):} $k$-mer machine learning to predict MICs in \textit{Salmonella}
+    \item \textbf{Lin et al.\ (2023), Elnaggar et al.\ (2022):} protein language models give dense per-protein representations
+    \item \textbf{Zaheer et al.\ (2017), Ilse et al.\ (2018):} permutation-invariant and attention-based multiple-instance learning
+    \item \textbf{This work:} which head to put on top of cached protein embeddings to turn thousands of proteins into one genome-level prediction
+  \end{itemize}
+\end{frame}
+
+% ============ 6. Objectives ============
+\begin{frame}{Objectives}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item Define a genome-level, multi-antibiotic prediction task on the \textit{E.\ coli} subset of BacBench, with masked training for antibiotics a genome was not tested against
+    \item Make it feasible to read \textbf{all} proteins of a genome: embed each distinct protein once ($\approx 21\times$ fewer sequences) on a single 22\,GB GPU
+    \item Compare five aggregation heads (mean, attention, Transformer, CNN, BiLSTM) on identical embeddings, labels and split
+    \item Report per-antibiotic results and show that, with cached embeddings, every head trains in minutes
+  \end{itemize}
+\end{frame}
+
+% ============ 7. Data ============
+\begin{frame}{Data}
+  \framesubtitle{}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{BacBench antibiotic-resistance corpus}\\[0.2em]
+      \begin{itemize}\setlength{\itemsep}{0.25em}\small
+        \item Filtered to \textit{E.\ coli} (taxid 562): 7{,}211 genomes
+        \item \textbf{6{,}055} genomes with at least one label, for \textbf{37 antibiotics}
+        \item Label per antibiotic: resistant, susceptible or untested
+        \item \textbf{29.0 M} protein occurrences reduce to \textbf{1.35 M} distinct sequences
+        \item About 4{,}758 distinct proteins per genome (max 5{,}818)
+        \item Random split, seed 42: 5{,}450 train, 605 validation
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \node[fill=brand!12,rounded corners=3pt,minimum width=3.0cm,minimum height=1.3cm,align=center] (a) at (0,1.65) {{\Large\bfseries\color{branddark}6{,}055}\\[-0.1em]{\scriptsize labelled genomes}};
+        \node[fill=amber!18,rounded corners=3pt,minimum width=3.0cm,minimum height=1.3cm,align=center] (b) at (0,0.15) {{\Large\bfseries\color{amber!70!black}37}\\[-0.1em]{\scriptsize antibiotics}};
+        \node[fill=corange!14,rounded corners=3pt,minimum width=3.0cm,minimum height=1.3cm,align=center] (c) at (0,-1.35) {{\Large\bfseries\color{corange}21$\times$}\\[-0.1em]{\scriptsize fewer unique proteins}};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Data}
+  \framesubtitle{}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[height=6.2cm]{label_prevalence.pdf}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item Few genomes are tested against every drug, so labelled counts vary strongly
+        \item Ampicillin (43.8\% resistant) and tetracycline (40.3\%) are best balanced
+        \item Meropenem, amikacin and azithromycin have under 50 resistant genomes
+        \item Only antibiotics with $\geq 10$ resistant validation genomes (\textbf{21}) enter the macro averages
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============ 9. Methodology: pipeline ============
+\begin{frame}{Methodology}
+  \framesubtitle{}
+  \textbf{Pipeline: embed once, then train small heads}
+  \vspace{0.2cm}
+  \begin{center}
+    \includegraphics[width=0.74\textwidth]{pipeline.pdf}
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.25em}\small
+    \item ESM-2 35M (frozen, half precision): residue vectors mean-pooled, truncated at 512 residues, one 480-d vector per protein
+    \item Embedding 1.35 M sequences took about 32 minutes on one A10 GPU; the 1.3\,GB matrix stays on the GPU
+    \item One model predicts all 37 antibiotics; untested pairs are masked out of the loss
+  \end{itemize}
+\end{frame}
+
+% ============ 10. Attention head ============
+\begin{frame}{Methodology}
+  \framesubtitle{}
+  \textbf{Gated attention head (multiple-instance learning)}
+  \vspace{0.15cm}
+  \begin{center}
+  \begin{tikzpicture}[
+      box/.style={rounded corners=3pt,text=white,align=center,minimum width=2.15cm,minimum height=1.25cm,font=\scriptsize\bfseries},
+      arr/.style={-{Stealth[length=2mm]},thick,gray}]
+    \node[box,fill=cblue]   (n1) at (0,0)     {Protein\\embeddings\\$e_i\in\mathbb{R}^{480}$};
+    \node[box,fill=brand]   (n2) at (2.6,0)   {Project\\LN, Linear, GELU\\$h_i\in\mathbb{R}^{128}$};
+    \node[box,fill=cpink]   (n3) at (5.2,0)   {Gated score\\per antibiotic\\$a_{ik}$};
+    \node[box,fill=amber]   (n4) at (7.8,0)   {Softmax over\\proteins\\$\alpha_{ik}$};
+    \node[box,fill=corange] (n5) at (10.4,0)  {Weighted sum\\$z_k$, then\\output $\hat y_k$};
+    \foreach \a/\b in {n1/n2,n2/n3,n3/n4,n4/n5} \draw[arr] (\a) -- (\b);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.1cm}
+  \begin{align*}
+    a_{ik} &= w_k^{\top}\big(\tanh(V h_i)\odot\sigma(U h_i)\big), &
+    \alpha_{ik} &= \frac{\exp a_{ik}}{\sum_j \exp a_{jk}}, \\
+    z_k &= \sum_i \alpha_{ik}\,h_i, &
+    \hat y_k &= \sigma\!\big(v_k^{\top} z_k + b_k\big)
+  \end{align*}
+  \begin{itemize}\setlength{\itemsep}{0.2em}\small
+    \item A separate attention map per antibiotic $k$, so different drugs can attend to different proteins
+    \item 20\% of a genome's proteins hidden at random during training; 105{,}098 parameters
+  \end{itemize}
+\end{frame}
+
+% ============ 11. Other heads ============
+\begin{frame}{Methodology}
+  \framesubtitle{}
+  \textbf{Five heads on identical embeddings}\\[0.2em]
+  \footnotesize
+  All heads first apply LayerNorm, Linear (480$\to$128), GELU and dropout (0.2) to every protein vector.
+  \vspace{0.2cm}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Head & Aggregation & Parameters & Train time\\
+    \midrule
+    Mean & mean over proteins, linear read-out & 67{,}301 & 2 min\\
+    Attention (MIL) & gated attention per antibiotic & 105{,}098 & 3.5 min\\
+    Transformer & 2-layer encoder over the set, mean+max pool & 337{,}509 & 10 min\\
+    1D CNN & kernels 3/5/7/9 along the genome, mean+max pool & 496{,}229 & 2 min\\
+    BiLSTM & bidirectional LSTM along the genome, mean+max pool & 346{,}725 & 18 min\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.2em}\footnotesize
+    \item Transformer trained on random 1{,}024-protein subsets; CNN and BiLSTM on contiguous 1{,}536-protein windows. At evaluation all heads read all proteins
+    \item Reference: an end-to-end CNN encoder trained from scratch on 64 random proteins per genome
+  \end{itemize}
+\end{frame}
+
+% ============ 12. Training and evaluation ============
+\begin{frame}{Methodology}
+  \framesubtitle{}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Training}
+      \begin{itemize}\setlength{\itemsep}{0.25em}\small
+        \item Masked binary cross-entropy over tested (genome, antibiotic) pairs
+        \item Per-antibiotic positive weight $w_j=\mathrm{clip}(N_j^{-}/N_j^{+},1,10)$
+        \item AdamW, lr $10^{-3}$, weight decay 0.01
+        \item Batch of 16 genomes, up to 30 epochs
+        \item Early stopping (patience 8) on validation macro AUPRC
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Evaluation}
+      \begin{itemize}\setlength{\itemsep}{0.25em}\small
+        \item \textbf{AUROC} and \textbf{AUPRC} per antibiotic on its tested validation genomes
+        \item AUPRC reported alongside AUROC because most antibiotics are imbalanced
+        \item Macro average over the 21 antibiotics with $\geq 10$ resistant validation genomes
+        \item Single run per head (seed 42), same split for all
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============ 13. Results table ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \centering
+  \textbf{Table I:} Macro validation performance over 21 antibiotics (605 genomes)\\[0.3cm]
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Head & Reads proteins as & AUROC & AUPRC \\
+    \midrule
+    Attention (gated MIL) & set & \textbf{0.931} & 0.786 \\
+    1D CNN & ordered sequence & 0.925 & \textbf{0.798} \\
+    Transformer & set & 0.923 & 0.772 \\
+    BiLSTM (+10 epochs) & ordered sequence & 0.912 & 0.753 \\
+    Mean pooling & set & 0.843 & 0.621 \\
+    \midrule
+    End-to-end CNN, 64 proteins/genome & set (sample) & 0.593 & 0.340 \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% ============ 14. Results chart ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{macro_metrics.pdf}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \small
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item Attention, CNN and Transformer are within \textbf{0.008 AUROC} and 0.026 AUPRC of each other
+        \item Learned aggregation lifts AUPRC from \textbf{0.621} (mean) to \textbf{0.786} (attention)
+        \item End-to-end baseline: 0.593 AUROC, below 0.60 for 13 of 21 antibiotics
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============ 15. Per-antibiotic ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[height=6.7cm]{per_antibiotic_heatmap.pdf}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{Per-antibiotic AUROC}
+      \begin{itemize}\setlength{\itemsep}{0.3em}
+        \item \textbf{Well predicted:} aztreonam, cefotaxime, levofloxacin, sulfisoxazole ($\geq 0.97$ for at least one head)
+        \item \textbf{Harder:} piperacillin--tazobactam (0.67--0.78), amoxicillin--clavulanic acid, cefoxitin, ampicillin (best 0.86--0.88)
+        \item Ampicillin has the most tested genomes yet is not among the best predicted
+        \item Few-sample antibiotics (e.g.\ sulfamethoxazole, $n=35$) are noisy; no confidence intervals computed
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============ 16. Key observations ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \textbf{Key observations}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \textbf{Aggregation matters.} On identical embeddings, learned heads reach macro AUROC above 0.90, against 0.843 for mean pooling
+    \item \textbf{Likely reason:} resistance determinants are a tiny fraction of $\approx 4{,}700$ proteins, and a mean dilutes them (not yet tested by inspecting attention weights)
+    \item \textbf{Set versus order:} CNN and BiLSTM (genome order) do not clearly beat attention and Transformer (set); contig order is partly an assembly artefact
+    \item \textbf{Pretrained, all proteins:} the gap to the end-to-end baseline (0.593 vs about 0.92) mixes pretraining, coverage of all proteins, and cost; an ablation is needed to separate them
+    \item \textbf{Cheap to compare:} with cached embeddings every head trains in 2--18 minutes
+  \end{itemize}
+\end{frame}
+
+% ============ 17. Limitations ============
+\begin{frame}{Limitations}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{Random split:} scores are likely optimistic for lineages unlike those in training
+    \item \textbf{Epoch chosen on the same 605 validation genomes} used for reporting
+    \item \textbf{Single seed:} the order of the three best heads is not established
+    \item \textbf{No gene presence/absence baseline yet:} the added value of protein embeddings is not quantified
+    \item \textbf{Rare antibiotics:} 16 of 37, including carbapenems, have too few resistant validation genomes to be averaged
+  \end{itemize}
+\end{frame}
+
+% ============ 18. Future work ============
+\begin{frame}{Future Work}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{Fair evaluation:} lineage-aware split, independent test set, several seeds, confidence intervals
+    \item \textbf{Presence/absence baseline:} compare against gene-content models
+    \item \textbf{Interpretability:} do the proteins the attention head weighs most match known resistance genes (CARD)?
+    \item \textbf{Scale and transfer:} larger protein encoders and other species in the corpus
+  \end{itemize}
+\end{frame}
+
+% ============ 19. Conclusion ============
+\begin{frame}{Conclusion}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Embedding each distinct protein once with a pretrained protein language model makes genome-level resistance prediction over \textbf{all} proteins practical on one modest GPU
+    \item Heads that \textbf{learn} how to aggregate proteins clearly beat uniform averaging: macro AUROC \textbf{0.931} (attention) vs 0.843 (mean) over 21 antibiotics
+    \item The attention, CNN and Transformer heads cannot be separated with one run on 605 genomes; all train in minutes
+    \item Results are on a random split; a lineage-aware evaluation is the next step
+  \end{itemize}
+  \vspace{0.2cm}
+  \footnotesize Code and results: \texttt{github.com/singam96/bacbench-slm}
+\end{frame}
+
+% ============ 20-21. References ============
+\begin{frame}{References}
+  \footnotesize
+  \begin{enumerate}\setlength{\itemsep}{0.2em}
+    \item B.~P. Alcock et al., ``CARD 2020: antibiotic resistome surveillance with the comprehensive antibiotic resistance database,'' \emph{Nucleic Acids Res.}, vol.~48, no.~D1, pp.~D517--D525, 2020.
+    \item G.~Arango-Argoty et al., ``DeepARG: a deep learning approach for predicting antibiotic resistance genes from metagenomic data,'' \emph{Microbiome}, vol.~6, p.~23, 2018.
+    \item J.~Davis and M.~Goadrich, ``The relationship between precision-recall and ROC curves,'' in \emph{Proc.\ ICML}, 2006.
+    \item A.~Elnaggar et al., ``ProtTrans: toward understanding the language of life through self-supervised learning,'' \emph{IEEE TPAMI}, vol.~44, no.~10, pp.~7112--7127, 2022.
+    \item M.~Feldgarden et al., ``Validating the AMRFinder tool and resistance gene database by using antimicrobial resistance genotype-phenotype correlations,'' \emph{Antimicrob.\ Agents Chemother.}, vol.~63, no.~11, e00483-19, 2019.
+    \item S.~Hochreiter and J.~Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol.~9, no.~8, pp.~1735--1780, 1997.
+    \item M.~Ilse, J.~Tomczak and M.~Welling, ``Attention-based deep multiple instance learning,'' in \emph{Proc.\ ICML}, PMLR 80, pp.~2127--2136, 2018.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{References}
+  \footnotesize
+  \begin{enumerate}\setcounter{enumi}{7}\setlength{\itemsep}{0.2em}
+    \item Z.~Lin et al., ``Evolutionary-scale prediction of atomic-level protein structure with a language model,'' \emph{Science}, vol.~379, no.~6637, pp.~1123--1130, 2023.
+    \item I.~Loshchilov and F.~Hutter, ``Decoupled weight decay regularization,'' in \emph{Proc.\ ICLR}, 2019.
+    \item D.~Moradigaravand et al., ``Prediction of antibiotic resistance in \emph{Escherichia coli} from large-scale pan-genome data,'' \emph{PLoS Comput.\ Biol.}, vol.~14, no.~12, e1006258, 2018.
+    \item M.~Nguyen et al., ``Using machine learning to predict antimicrobial MICs and associated genomic features for nontyphoidal \emph{Salmonella},'' \emph{J.\ Clin.\ Microbiol.}, vol.~57, no.~2, e01260-18, 2019.
+    \item A.~Vaswani et al., ``Attention is all you need,'' in \emph{Proc.\ NeurIPS}, vol.~30, 2017.
+    \item M.~Zaheer et al., ``Deep sets,'' in \emph{Proc.\ NeurIPS}, vol.~30, 2017.
+    \item BacBench antibiotic-resistance protein sequences dataset, Hugging Face Datasets, \texttt{macwiatrak/bacbench-antibiotic-resistance-protein-sequences}.
+  \end{enumerate}
+\end{frame}
+
+% ============ 22. Thank you ============
+\begin{frame}[plain]
+  \centering
+  \vspace{2.4cm}
+  {\Huge\bfseries\color{brand} Thank You!}
+
+  \vspace{0.5cm}
+  {\large Questions?}
+
+  \vspace{0.5cm}
+  {\small Remya K, Dr.\ Shibily Joseph\\ Government Engineering College, Thrissur\\[0.2em]
+  \texttt{github.com/singam96/bacbench-slm}}
+\end{frame}
+
+\end{document}
