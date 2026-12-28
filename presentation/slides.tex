@@ -152,9 +152,10 @@
 \begin{frame}{Objectives}
   \begin{itemize}\setlength{\itemsep}{0.45em}
     \item Define a genome-level, multi-antibiotic prediction task on the \textit{E.\ coli} subset of BacBench, with masked training for antibiotics a genome was not tested against
-    \item Make it feasible to read \textbf{all} proteins of a genome: embed each distinct protein once ($\approx 21\times$ fewer sequences) on a single 22\,GB GPU
-    \item Compare five aggregation heads (mean, attention, Transformer, CNN, BiLSTM) on identical embeddings, labels and split
-    \item Report per-antibiotic results and show that, with cached embeddings, every head trains in minutes
+    \item Make it feasible to read \textbf{all} proteins of a genome: embed each distinct protein once ($\approx 21\times$ fewer sequences) on a single 24\,GB GPU
+    \item Compare five aggregation heads (mean, attention, Transformer, CNN, BiLSTM) on identical embeddings, labels and \textbf{one training budget}, with 3 seeds and a held-out test set
+    \item Test them on a \textbf{random} and a \textbf{lineage-aware} split, against \textbf{gene presence/absence and CARD baselines}
+    \item Check whether the attention head finds known resistance genes
   \end{itemize}
 \end{frame}
 
@@ -170,7 +171,7 @@
         \item Label per antibiotic: resistant, susceptible or untested
         \item \textbf{29.0 M} protein occurrences reduce to \textbf{1.35 M} distinct sequences
         \item About 4{,}758 distinct proteins per genome (max 5{,}818)
-        \item Random split, seed 42: 5{,}450 train, 605 validation
+        \item 80/10/10 train/validation/test, random or lineage-aware, 3 seeds each
       \end{itemize}
     \end{column}
     \begin{column}{0.46\textwidth}
@@ -189,7 +190,7 @@
   \begin{columns}[T]
     \begin{column}{0.58\textwidth}
       \centering
-      \includegraphics[height=6.2cm]{label_prevalence.pdf}
+      \includegraphics[height=6.2cm]{label_prevalence_v2.pdf}
     \end{column}
     \begin{column}{0.4\textwidth}
       \small
@@ -197,7 +198,7 @@
         \item Few genomes are tested against every drug, so labelled counts vary strongly
         \item Ampicillin (43.8\% resistant) and tetracycline (40.3\%) are best balanced
         \item Meropenem, amikacin and azithromycin have under 50 resistant genomes
-        \item Only antibiotics with $\geq 10$ resistant validation genomes (\textbf{21}) enter the macro averages
+        \item Only antibiotics with $\geq 10$ resistant test genomes (\textbf{19 to 21} per run) enter the macro averages
       \end{itemize}
     \end{column}
   \end{columns}
@@ -213,7 +214,7 @@
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.25em}\small
     \item ESM-2 35M (frozen, half precision): residue vectors mean-pooled, truncated at 512 residues, one 480-d vector per protein
-    \item Embedding 1.35 M sequences took about 32 minutes on one A10 GPU; the 1.3\,GB matrix stays on the GPU
+    \item Embedding 1.35 M sequences took about an hour on one RTX A5000 GPU; the 1.3\,GB matrix stays on the GPU
     \item One model predicts all 37 antibiotics; untested pairs are masked out of the loss
   \end{itemize}
 \end{frame}
@@ -257,21 +258,21 @@
   \vspace{0.2cm}
   \begin{center}
   \small
-  \begin{tabular}{@{}llrr@{}}
+  \begin{tabular}{@{}llr@{}}
     \toprule
-    Head & Aggregation & Parameters & Train time\\
+    Head & Aggregation & Parameters\\
     \midrule
-    Mean & mean over proteins, linear read-out & 67{,}301 & 2 min\\
-    Attention (MIL) & gated attention per antibiotic & 105{,}098 & 3.5 min\\
-    Transformer & 2-layer encoder over the set, mean+max pool & 337{,}509 & 10 min\\
-    1D CNN & kernels 3/5/7/9 along the genome, mean+max pool & 496{,}229 & 2 min\\
-    BiLSTM & bidirectional LSTM along the genome, mean+max pool & 346{,}725 & 18 min\\
+    Mean & mean over proteins, linear read-out & 67{,}301\\
+    Attention (MIL) & gated attention per antibiotic & 105{,}098\\
+    Transformer & 2-layer encoder over the set, mean+max pool & 337{,}509\\
+    1D CNN & kernels 3/5/7/9 along the genome, mean+max pool & 496{,}229\\
+    BiLSTM & bidirectional LSTM along the genome, mean+max pool & 346{,}725\\
     \bottomrule
   \end{tabular}
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.2em}\footnotesize
     \item Transformer trained on random 1{,}024-protein subsets; CNN and BiLSTM on contiguous 1{,}536-protein windows. At evaluation all heads read all proteins
-    \item Reference: an end-to-end CNN encoder trained from scratch on 64 random proteins per genome
+    \item Baselines: logistic regression on exact-protein presence/absence, on CARD genes, and an untrained CARD rule
   \end{itemize}
 \end{frame}
 
@@ -285,17 +286,17 @@
         \item Masked binary cross-entropy over tested (genome, antibiotic) pairs
         \item Per-antibiotic positive weight $w_j=\mathrm{clip}(N_j^{-}/N_j^{+},1,10)$
         \item AdamW, lr $10^{-3}$, weight decay 0.01
-        \item Batch of 16 genomes, up to 30 epochs
-        \item Early stopping (patience 8) on validation macro AUPRC
+        \item Batch of 16 genomes, at most 30 epochs, \textbf{same budget for every head}
+        \item Early stopping (patience 8) on \textbf{validation} macro AUPRC; \textbf{test} scored once
       \end{itemize}
     \end{column}
     \begin{column}{0.46\textwidth}
       \textbf{Evaluation}
       \begin{itemize}\setlength{\itemsep}{0.25em}\small
-        \item \textbf{AUROC} and \textbf{AUPRC} per antibiotic on its tested validation genomes
+        \item \textbf{AUROC} and \textbf{AUPRC} per antibiotic on its tested test genomes
         \item AUPRC reported alongside AUROC because most antibiotics are imbalanced
-        \item Macro average over the 21 antibiotics with $\geq 10$ resistant validation genomes
-        \item Single run per head (seed 42), same split for all
+        \item Macro average over antibiotics with $\geq 10$ resistant test genomes
+        \item Mean $\pm$ sd over 3 seeds; paired differences to attention; bootstrap intervals
       \end{itemize}
     \end{column}
   \end{columns}
@@ -305,57 +306,59 @@
 \begin{frame}{Experimental Results}
   \framesubtitle{}
   \centering
-  \textbf{Table I:} Macro validation performance over 21 antibiotics (605 genomes)\\[0.3cm]
-  \begin{tabular}{@{}llcc@{}}
+  \textbf{Table I:} Macro test performance (mean over 3 seeds)\\[0.25cm]
+  \small
+  \begin{tabular}{@{}lcccc@{}}
     \toprule
-    Head & Reads proteins as & AUROC & AUPRC \\
+    & \multicolumn{2}{c}{Random split} & \multicolumn{2}{c}{Lineage-aware split} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Method & AUROC & AUPRC & AUROC & AUPRC \\
     \midrule
-    Attention (gated MIL) & set & \textbf{0.931} & 0.786 \\
-    1D CNN & ordered sequence & 0.925 & \textbf{0.798} \\
-    Transformer & set & 0.923 & 0.772 \\
-    BiLSTM (+10 epochs) & ordered sequence & 0.912 & 0.753 \\
-    Mean pooling & set & 0.843 & 0.621 \\
+    Attention (gated MIL) & 0.918 & 0.773 & 0.862 & 0.702 \\
+    1D CNN & 0.911 & 0.746 & 0.835 & 0.660 \\
+    Transformer & 0.920 & 0.759 & 0.870 & 0.700 \\
+    BiLSTM & 0.876 & 0.669 & 0.779 & 0.600 \\
+    Mean pooling & 0.815 & 0.578 & 0.733 & 0.529 \\
     \midrule
-    End-to-end CNN, 64 proteins/genome & set (sample) & 0.593 & 0.340 \\
+    Presence/absence (exact proteins) & 0.954 & 0.872 & 0.890 & 0.781 \\
+    CARD genes, logistic regr. & 0.951 & 0.874 & 0.907 & 0.819 \\
+    CARD rule (no training) & 0.825 & 0.593 & 0.828 & 0.638 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}\\[0.2cm]
+  \footnotesize Standard deviations over seeds are 0.005 to 0.09; see the paper.
 \end{frame}
 
 % ============ 14. Results chart ============
 \begin{frame}{Experimental Results}
   \framesubtitle{}
-  \begin{columns}[T]
-    \begin{column}{0.6\textwidth}
-      \centering
-      \includegraphics[width=\textwidth]{macro_metrics.pdf}
-    \end{column}
-    \begin{column}{0.38\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{0.3em}
-        \item Attention, CNN and Transformer are within \textbf{0.008 AUROC} and 0.026 AUPRC of each other
-        \item Learned aggregation lifts AUPRC from \textbf{0.621} (mean) to \textbf{0.786} (attention)
-        \item End-to-end baseline: 0.593 AUROC, below 0.60 for 13 of 21 antibiotics
+  \centering
+  \includegraphics[width=0.92\textwidth]{macro_metrics_v2.pdf}
+  \begin{flushleft}
+  \begin{itemize}\small\setlength{\itemsep}{0.2em}
+        \item Attention, Transformer and CNN \textbf{cannot be told apart} (within seed noise)
+        \item Learned aggregation beats mean pooling: AUROC 0.918 vs 0.815 (random)
+        \item Every head \textbf{drops} on the lineage-aware split
+        \item \textbf{Presence/absence beats every embedding head} on both splits
       \end{itemize}
-    \end{column}
-  \end{columns}
+  \end{flushleft}
 \end{frame}
 
-% ============ 15. Per-antibiotic ============
+% ============ 15. Attention vs CARD ============
 \begin{frame}{Experimental Results}
   \framesubtitle{}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \centering
-      \includegraphics[height=6.7cm]{per_antibiotic_heatmap.pdf}
+      \includegraphics[width=\textwidth]{attention_vs_card.pdf}
     \end{column}
     \begin{column}{0.48\textwidth}
       \small
-      \textbf{Per-antibiotic AUROC}
+      \textbf{Does attention find resistance genes?}
       \begin{itemize}\setlength{\itemsep}{0.3em}
-        \item \textbf{Well predicted:} aztreonam, cefotaxime, levofloxacin, sulfisoxazole ($\geq 0.97$ for at least one head)
-        \item \textbf{Harder:} piperacillin--tazobactam (0.67--0.78), amoxicillin--clavulanic acid, cefoxitin, ampicillin (best 0.86--0.88)
-        \item Ampicillin has the most tested genomes yet is not among the best predicted
-        \item Few-sample antibiotics (e.g.\ sulfamethoxazole, $n=35$) are noisy; no confidence intervals computed
+        \item Do the top-10 attended proteins include a CARD gene of the right drug class?
+        \item \textbf{Aminoglycosides: yes.} gentamicin 98\%, tobramycin 69\%, streptomycin 65\% (chance under 1\%)
+        \item \textbf{Other drug classes: no.} 0\% in the top 10 for beta-lactams, tetracycline, sulfonamides, chloramphenicol
+        \item Predictions there probably use co-occurring proteins; CARD homolog models also miss point mutations
       \end{itemize}
     \end{column}
   \end{columns}
@@ -366,42 +369,42 @@
   \framesubtitle{}
   \textbf{Key observations}
   \begin{itemize}\setlength{\itemsep}{0.35em}
-    \item \textbf{Aggregation matters.} On identical embeddings, learned heads reach macro AUROC above 0.90, against 0.843 for mean pooling
-    \item \textbf{Likely reason:} resistance determinants are a tiny fraction of $\approx 4{,}700$ proteins, and a mean dilutes them (not yet tested by inspecting attention weights)
-    \item \textbf{Set versus order:} CNN and BiLSTM (genome order) do not clearly beat attention and Transformer (set); contig order is partly an assembly artefact
-    \item \textbf{Pretrained, all proteins:} the gap to the end-to-end baseline (0.593 vs about 0.92) mixes pretraining, coverage of all proteins, and cost; an ablation is needed to separate them
-    \item \textbf{Cheap to compare:} with cached embeddings every head trains in 2--18 minutes
+    \item \textbf{Aggregation matters:} learned heads reach macro AUROC 0.911--0.920 against 0.815 for mean pooling
+    \item \textbf{Random splits are optimistic:} attention falls from 0.918 to 0.862 AUROC on the lineage-aware split
+    \item \textbf{Gene content wins:} presence/absence reaches 0.954 / 0.890 AUROC (random / lineage), ahead of attention in all 3 seeds on the random split
+    \item \textbf{Where attention helps:} it ranks aminoglycoside genes at the top; for other drugs the known gene is mid-list
+    \item \textbf{Set versus order:} the set heads (attention, Transformer) are at least as good as the CNN and clearly better than the BiLSTM
   \end{itemize}
 \end{frame}
 
 % ============ 17. Limitations ============
 \begin{frame}{Limitations}
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \textbf{Random split:} scores are likely optimistic for lineages unlike those in training
-    \item \textbf{Epoch chosen on the same 605 validation genomes} used for reporting
-    \item \textbf{Single seed:} the order of the three best heads is not established
-    \item \textbf{No gene presence/absence baseline yet:} the added value of protein embeddings is not quantified
-    \item \textbf{Rare antibiotics:} 16 of 37, including carbapenems, have too few resistant validation genomes to be averaged
+    \item \textbf{Lineage-aware split is a proxy:} built from accessory-protein similarity, not a phylogenetic tree; 3 seeds only
+    \item \textbf{Budget cap:} several random-split runs reach the 30-epoch cap, so heads may be slightly under-trained
+    \item \textbf{Truncation at 512 residues:} 42\% of confident CARD hits are longer, against 19\% of all proteins; a longer window was not tested
+    \item \textbf{CARD baselines} use homolog models only and miss resistance by point mutation
+    \item \textbf{Rare antibiotics:} about 17 of 37, including carbapenems, are too rare to average
   \end{itemize}
 \end{frame}
 
 % ============ 18. Future work ============
 \begin{frame}{Future Work}
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \textbf{Fair evaluation:} lineage-aware split, independent test set, several seeds, confidence intervals
-    \item \textbf{Presence/absence baseline:} compare against gene-content models
-    \item \textbf{Interpretability:} do the proteins the attention head weighs most match known resistance genes (CARD)?
-    \item \textbf{Scale and transfer:} larger protein encoders and other species in the corpus
+    \item \textbf{Longer windows} (1{,}024 residues), larger or fine-tuned protein encoders
+    \item \textbf{Combine} embeddings with gene-content features
+    \item \textbf{Unseen proteins:} test where exact-match presence/absence cannot score
+    \item \textbf{Other species} in the corpus; a phylogeny-based split
   \end{itemize}
 \end{frame}
 
 % ============ 19. Conclusion ============
 \begin{frame}{Conclusion}
   \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item Embedding each distinct protein once with a pretrained protein language model makes genome-level resistance prediction over \textbf{all} proteins practical on one modest GPU
-    \item Heads that \textbf{learn} how to aggregate proteins clearly beat uniform averaging: macro AUROC \textbf{0.931} (attention) vs 0.843 (mean) over 21 antibiotics
-    \item The attention, CNN and Transformer heads cannot be separated with one run on 605 genomes; all train in minutes
-    \item Results are on a random split; a lineage-aware evaluation is the next step
+    \item Embedding each distinct protein once makes genome-level resistance prediction over \textbf{all} proteins practical on one 24\,GB GPU
+    \item Learned aggregation clearly beats averaging; attention, Transformer and CNN are indistinguishable (AUROC 0.918--0.920 random, 0.835--0.870 lineage-aware)
+    \item Under a held-out test, equal budgets, 3 seeds and a lineage-aware split, a \textbf{logistic regression on gene presence/absence is stronger} (0.954 / 0.890)
+    \item The attention head recovers \textbf{aminoglycoside} resistance genes, where its predictions are interpretable
   \end{itemize}
   \vspace{0.2cm}
   \footnotesize Code and results: \texttt{github.com/singam96/bacbench-slm}

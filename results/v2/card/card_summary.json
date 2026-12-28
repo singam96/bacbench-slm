@@ -1,0 +1,11 @@
+{
+ "n_unique_proteins": 1353564,
+ "n_with_any_hit": 46561,
+ "n_confident_hits": 12046,
+ "min_identity": 80.0,
+ "min_coverage": 80.0,
+ "n_aro_models_hit": 260,
+ "confident_hits_longer_than_512": 5095,
+ "fraction_confident_hits_longer_than_512": 0.4229619790801926,
+ "fraction_all_proteins_longer_than_512": 0.1880923251504916
+}

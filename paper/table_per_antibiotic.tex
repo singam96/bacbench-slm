@@ -1,29 +1,26 @@
-\begin{tabular}{lrrccccc}
+\begin{tabular}{lrrccccccc}
 \toprule
-Antibiotic & $n$ & $n_R$ & Attention & CNN & Transformer & BiLSTM & Mean \\
+Antibiotic & $n$ & $n_R$ & Attn & CNN & Transf. & BiLSTM & Mean & Pres./abs. & CARD rule \\
 \midrule
-ampicillin & 584 & 249 & \textbf{0.877} & 0.854 & 0.867 & 0.850 & 0.794 \\
-tetracycline & 567 & 219 & \textbf{0.953} & 0.907 & 0.922 & 0.882 & 0.785 \\
-ciprofloxacin & 581 & 91 & 0.954 & \textbf{0.966} & 0.935 & 0.959 & 0.870 \\
-cefazolin & 248 & 82 & \textbf{0.921} & 0.896 & 0.886 & 0.907 & 0.846 \\
-trimethoprim-sulfamethoxazole & 539 & 77 & 0.966 & 0.945 & \textbf{0.968} & 0.936 & 0.904 \\
-ceftazidime & 308 & 76 & \textbf{0.973} & 0.963 & 0.939 & 0.960 & 0.875 \\
-gentamicin & 573 & 75 & 0.962 & 0.930 & \textbf{0.997} & 0.893 & 0.888 \\
-ceftriaxone & 550 & 74 & 0.958 & \textbf{0.976} & 0.955 & 0.959 & 0.823 \\
-streptomycin & 276 & 72 & 0.947 & \textbf{0.973} & 0.968 & 0.873 & 0.829 \\
-levofloxacin & 266 & 67 & \textbf{0.979} & 0.977 & 0.938 & 0.967 & 0.927 \\
-sulfisoxazole & 274 & 63 & 0.983 & 0.982 & \textbf{0.993} & 0.966 & 0.835 \\
-cefepime & 304 & 52 & 0.942 & 0.939 & 0.922 & \textbf{0.943} & 0.858 \\
-cefotaxime & 54 & 51 & \textbf{0.993} & 0.987 & 0.954 & 0.967 & 0.928 \\
-cefoxitin & 371 & 49 & 0.835 & \textbf{0.884} & 0.821 & 0.872 & 0.634 \\
-amoxicillin-clavulanic acid & 485 & 37 & 0.831 & 0.852 & 0.790 & \textbf{0.859} & 0.656 \\
-tobramycin & 255 & 28 & 0.944 & 0.942 & \textbf{0.982} & 0.938 & 0.917 \\
-sulfamethoxazole & 35 & 27 & 0.926 & 0.792 & \textbf{1.000} & 0.792 & 0.866 \\
-aztreonam & 223 & 20 & \textbf{0.988} & 0.979 & 0.978 & 0.960 & 0.941 \\
-chloramphenicol & 301 & 19 & 0.962 & \textbf{0.963} & 0.962 & 0.935 & 0.930 \\
-nalidixic acid & 309 & 17 & 0.921 & 0.959 & 0.949 & \textbf{0.963} & 0.929 \\
-piperacillin-tazobactam & 259 & 12 & 0.737 & 0.750 & 0.666 & \textbf{0.777} & 0.662 \\
-\midrule
-Macro mean & & & 0.931 & 0.925 & 0.923 & 0.912 & 0.843 \\
+ampicillin & 588 & 247 & \textbf{0.890} & 0.873 & 0.888 & 0.844 & 0.783 & 0.981 & 0.874 \\
+tetracycline & 571 & 216 & \textbf{0.944} & 0.873 & 0.942 & 0.857 & 0.771 & 0.984 & 0.946 \\
+ciprofloxacin & 582 & 89 & \textbf{0.954} & 0.953 & 0.951 & 0.944 & 0.897 & 0.976 & 0.593 \\
+ceftriaxone & 549 & 77 & 0.943 & \textbf{0.963} & 0.942 & 0.947 & 0.838 & 0.990 & 0.895 \\
+streptomycin & 286 & 77 & 0.914 & 0.874 & \textbf{0.959} & 0.733 & 0.761 & 0.956 & 0.966 \\
+cefazolin & 235 & 77 & 0.922 & \textbf{0.923} & 0.905 & 0.905 & 0.843 & 0.936 & 0.855 \\
+trimethoprim-sulfamethoxazole & 542 & 73 & \textbf{0.966} & 0.896 & 0.957 & 0.857 & 0.871 & 0.967 & 0.979 \\
+ceftazidime & 297 & 66 & \textbf{0.955} & 0.947 & 0.946 & 0.950 & 0.874 & 0.970 & 0.788 \\
+sulfisoxazole & 285 & 66 & \textbf{0.988} & 0.968 & 0.971 & 0.840 & 0.815 & 0.985 & 0.995 \\
+levofloxacin & 254 & 65 & \textbf{0.980} & 0.979 & 0.966 & 0.968 & 0.932 & 0.983 & 0.596 \\
+gentamicin & 582 & 62 & \textbf{0.997} & 0.905 & 0.987 & 0.837 & 0.864 & 0.988 & 0.906 \\
+cefotaxime & 57 & 51 & 0.729 & \textbf{0.890} & 0.799 & 0.880 & 0.638 & 0.896 & 0.831 \\
+cefepime & 297 & 48 & \textbf{0.928} & 0.921 & 0.925 & 0.921 & 0.857 & 0.956 & 0.807 \\
+cefoxitin & 374 & 43 & 0.816 & \textbf{0.910} & 0.817 & 0.859 & 0.680 & 0.944 & 0.713 \\
+amoxicillin-clavulanic acid & 502 & 33 & 0.825 & \textbf{0.867} & 0.814 & 0.841 & 0.674 & 0.948 & 0.763 \\
+aztreonam & 223 & 22 & \textbf{0.964} & 0.954 & 0.964 & 0.964 & 0.921 & 0.967 & 0.543 \\
+chloramphenicol & 319 & 22 & 0.940 & 0.891 & \textbf{0.950} & 0.891 & 0.796 & 0.961 & 0.950 \\
+sulfamethoxazole & 37 & 21 & 0.880 & 0.858 & \textbf{0.913} & 0.721 & 0.764 & 0.867 & 0.983 \\
+tobramycin & 251 & 15 & \textbf{0.960} & 0.910 & 0.946 & 0.882 & 0.879 & 0.940 & 0.870 \\
+nalidixic acid & 322 & 11 & 0.888 & \textbf{0.906} & 0.879 & 0.895 & 0.880 & 0.939 & 0.567 \\
 \bottomrule
 \end{tabular}

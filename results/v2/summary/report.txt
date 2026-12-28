@@ -1,0 +1,407 @@
+method                                                    split          test AUROC      test AUPRC       val AUPRC  n_ab
+Attention (gated MIL)                                     random       0.918+-0.007    0.773+-0.052           0.773  20.0
+1D CNN                                                    random       0.911+-0.024    0.746+-0.065           0.772  20.0
+Transformer                                               random       0.920+-0.012    0.759+-0.055           0.778  20.0
+BiLSTM                                                    random       0.876+-0.005    0.669+-0.028           0.684  20.0
+Mean pooling                                              random       0.815+-0.008    0.578+-0.043           0.599  20.0
+Presence/absence (exact proteins), logistic regression    random       0.954+-0.014    0.872+-0.040           0.887  20.0
+CARD genes, logistic regression                           random       0.951+-0.004    0.874+-0.026           0.884  20.0
+CARD gene lookup (rule, no training)                      random       0.782+-0.008    0.558+-0.026           0.568  20.0
+Attention (gated MIL)                                     lineage      0.862+-0.063    0.702+-0.043           0.692  20.3
+1D CNN                                                    lineage      0.835+-0.069    0.660+-0.045           0.622  20.3
+Transformer                                               lineage      0.870+-0.035    0.700+-0.010           0.698  20.3
+BiLSTM                                                    lineage      0.779+-0.050    0.600+-0.025           0.557  20.3
+Mean pooling                                              lineage      0.733+-0.089    0.529+-0.060           0.496  20.3
+Presence/absence (exact proteins), logistic regression    lineage      0.890+-0.025    0.781+-0.022           0.789  20.3
+CARD genes, logistic regression                           lineage      0.907+-0.017    0.819+-0.029           0.804  20.3
+CARD gene lookup (rule, no training)                      lineage      0.772+-0.041    0.595+-0.019           0.560  20.3
+
+paired vs attention: {
+ "random/cnn": {
+  "auroc": {
+   "mean_diff": -0.006755341493355734,
+   "sd": 0.01685162212793382,
+   "seeds_where_better_than_attention": 1,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.027108415025107673,
+   "sd": 0.050123711288014586,
+   "seeds_where_better_than_attention": 1,
+   "n_seeds": 3
+  }
+ },
+ "random/transformer": {
+  "auroc": {
+   "mean_diff": 0.001746040676334178,
+   "sd": 0.005070986844563748,
+   "seeds_where_better_than_attention": 2,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.013294003677544556,
+   "sd": 0.025941173813909986,
+   "seeds_where_better_than_attention": 1,
+   "n_seeds": 3
+  }
+ },
+ "random/bilstm": {
+  "auroc": {
+   "mean_diff": -0.04249902101891323,
+   "sd": 0.008001928004461627,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.10393202655978362,
+   "sd": 0.025603834050047868,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  }
+ },
+ "random/mean": {
+  "auroc": {
+   "mean_diff": -0.10304098107549724,
+   "sd": 0.011545216484026177,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.19508683114592928,
+   "sd": 0.009810886255354872,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  }
+ },
+ "random/exact": {
+  "auroc": {
+   "mean_diff": 0.03535573887981976,
+   "sd": 0.008834838072976064,
+   "seeds_where_better_than_attention": 3,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": 0.09942739644269272,
+   "sd": 0.01672689772007553,
+   "seeds_where_better_than_attention": 3,
+   "n_seeds": 3
+  }
+ },
+ "random/card_logreg": {
+  "auroc": {
+   "mean_diff": 0.03229827012181311,
+   "sd": 0.008510749519797908,
+   "seeds_where_better_than_attention": 3,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": 0.10109073813823992,
+   "sd": 0.026659708244988395,
+   "seeds_where_better_than_attention": 3,
+   "n_seeds": 3
+  }
+ },
+ "random/card_rule": {
+  "auroc": {
+   "mean_diff": -0.13587022007485486,
+   "sd": 0.015199396230567526,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.21453202174208863,
+   "sd": 0.03483052856608181,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  }
+ },
+ "lineage/cnn": {
+  "auroc": {
+   "mean_diff": -0.026545561584111737,
+   "sd": 0.0420554047603172,
+   "seeds_where_better_than_attention": 1,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.04185727038045536,
+   "sd": 0.07849308080069985,
+   "seeds_where_better_than_attention": 1,
+   "n_seeds": 3
+  }
+ },
+ "lineage/transformer": {
+  "auroc": {
+   "mean_diff": 0.008099629271380379,
+   "sd": 0.02903887858341589,
+   "seeds_where_better_than_attention": 2,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.0016562074377926377,
+   "sd": 0.051135047100636516,
+   "seeds_where_better_than_attention": 2,
+   "n_seeds": 3
+  }
+ },
+ "lineage/bilstm": {
+  "auroc": {
+   "mean_diff": -0.08225448092890035,
+   "sd": 0.024489747608621104,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.10192668771526521,
+   "sd": 0.05679836848367953,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  }
+ },
+ "lineage/mean": {
+  "auroc": {
+   "mean_diff": -0.12831209446757252,
+   "sd": 0.03975018804041236,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.17350755764953238,
+   "sd": 0.04914934302137971,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  }
+ },
+ "lineage/exact": {
+  "auroc": {
+   "mean_diff": 0.028924211713878895,
+   "sd": 0.038165794688838434,
+   "seeds_where_better_than_attention": 2,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": 0.07865727957404482,
+   "sd": 0.02318087545561545,
+   "seeds_where_better_than_attention": 3,
+   "n_seeds": 3
+  }
+ },
+ "lineage/card_logreg": {
+  "auroc": {
+   "mean_diff": 0.045620591407538526,
+   "sd": 0.04823131105410023,
+   "seeds_where_better_than_attention": 2,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": 0.1171125469742796,
+   "sd": 0.025788076784989348,
+   "seeds_where_better_than_attention": 3,
+   "n_seeds": 3
+  }
+ },
+ "lineage/card_rule": {
+  "auroc": {
+   "mean_diff": -0.08954033151261424,
+   "sd": 0.024986200552854006,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  },
+  "auprc": {
+   "mean_diff": -0.10722270238938343,
+   "sd": 0.04171328448016837,
+   "seeds_where_better_than_attention": 0,
+   "n_seeds": 3
+  }
+ }
+}
+
+attention vs CARD: {
+ "all_card_genes/random": {
+  "class_matching": {
+   "top10": [
+    0.12044151316897135,
+    0.032323685453939204
+   ],
+   "top50": [
+    0.1206608114145854,
+    0.032157272711947904
+   ],
+   "chance10": [
+    0.02119622379413756,
+    0.00029951773895937406
+   ],
+   "chance50": [
+    0.1002578011115088,
+    0.0013540808826967383
+   ],
+   "n_antibiotics": [
+    18.333333333333332,
+    0.5773502691896258
+   ]
+  },
+  "any_card_hit": {
+   "top10": [
+    0.3240184567782239,
+    0.1869756792059407
+   ],
+   "top50": [
+    0.3956651937352418,
+    0.24588534551468208
+   ],
+   "chance10": [
+    0.11100774285519115,
+    0.0006582755811452113
+   ],
+   "chance50": [
+    0.4453848082885287,
+    0.0019400020611308212
+   ],
+   "n_antibiotics": [
+    23.0,
+    0.0
+   ]
+  },
+  "n_runs": 3
+ },
+ "all_card_genes/lineage": {
+  "class_matching": {
+   "top10": [
+    0.12208805854560627,
+    0.02317719627618369
+   ],
+   "top50": [
+    0.12208805854560627,
+    0.02317719627618369
+   ],
+   "chance10": [
+    0.021315311866063294,
+    0.0004869900942884064
+   ],
+   "chance50": [
+    0.10079615191796813,
+    0.0022228230717444494
+   ],
+   "n_antibiotics": [
+    18.666666666666668,
+    0.5773502691896258
+   ]
+  },
+  "any_card_hit": {
+   "top10": [
+    0.40806336510656277,
+    0.19509159043433982
+   ],
+   "top50": [
+    0.4722457092972929,
+    0.2722485842126496
+   ],
+   "chance10": [
+    0.11118065668921458,
+    0.0003695824964450654
+   ],
+   "chance50": [
+    0.44602232760774346,
+    0.0012326544681067534
+   ],
+   "n_antibiotics": [
+    23.333333333333332,
+    1.5275252316519465
+   ]
+  },
+  "n_runs": 3
+ },
+ "variable_card_genes/random": {
+  "class_matching": {
+   "top10": [
+    0.13711048730463307,
+    0.04075389915641412
+   ],
+   "top50": [
+    0.13711048730463307,
+    0.04075389915641412
+   ],
+   "chance10": [
+    0.004011063457890091,
+    1.4220906055843442e-05
+   ],
+   "chance50": [
+    0.019926944859895917,
+    6.807836834937335e-05
+   ],
+   "n_antibiotics": [
+    16.666666666666668,
+    1.1547005383792515
+   ]
+  },
+  "any_card_hit": {
+   "top10": [
+    0.3240184567782239,
+    0.1869756792059407
+   ],
+   "top50": [
+    0.39548403431495194,
+    0.24601884176754474
+   ],
+   "chance10": [
+    0.01674426374474978,
+    0.0007844707743470641
+   ],
+   "chance50": [
+    0.08036205531814367,
+    0.003582728558648615
+   ],
+   "n_antibiotics": [
+    23.0,
+    0.0
+   ]
+  },
+  "n_runs": 3
+ },
+ "variable_card_genes/lineage": {
+  "class_matching": {
+   "top10": [
+    0.1415589079205162,
+    0.04190360321559483
+   ],
+   "top50": [
+    0.1415589079205162,
+    0.04190360321559483
+   ],
+   "chance10": [
+    0.004170024061835759,
+    7.13608794015556e-05
+   ],
+   "chance50": [
+    0.02069727245143677,
+    0.0003518605304921977
+   ],
+   "n_antibiotics": [
+    17.0,
+    1.0
+   ]
+  },
+  "any_card_hit": {
+   "top10": [
+    0.3947300317732294,
+    0.19610034719904507
+   ],
+   "top50": [
+    0.45891237596395956,
+    0.27654926050361767
+   ],
+   "chance10": [
+    0.01749938466037423,
+    0.0014042331744735731
+   ],
+   "chance50": [
+    0.0840002286136169,
+    0.00655216788164456
+   ],
+   "n_antibiotics": [
+    23.333333333333332,
+    1.5275252316519465
+   ]
+  },
+  "n_runs": 3
+ }
+}

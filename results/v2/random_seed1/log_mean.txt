@@ -1,0 +1,42 @@
+/workspace/code/amr_embed.py:141: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  E = torch.from_numpy(np.ascontiguousarray(emb)).to(dev)                   # all proteins live on the GPU
+6055 genomes, 1,353,564 unique proteins, dim 480
+train 4844  val 606  test 605  antibiotics 37  seed 1
+
+===== head: mean =====
+67,301 parameters
+/workspace/code/amr_embed.py:228: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  tot, nb = tot + float(loss), nb + 1
+ep  1 loss 0.9329  val AUPRC 0.416 AUROC 0.632  (26s)
+ep  2 loss 0.9158  val AUPRC 0.432 AUROC 0.624  (52s)
+ep  3 loss 0.9066  val AUPRC 0.437 AUROC 0.629  (78s)
+ep  4 loss 0.8956  val AUPRC 0.444 AUROC 0.634  (104s)
+ep  5 loss 0.8806  val AUPRC 0.460 AUROC 0.651  (130s)
+ep  6 loss 0.8785  val AUPRC 0.468 AUROC 0.666  (157s)
+ep  7 loss 0.8739  val AUPRC 0.479 AUROC 0.685  (183s)
+ep  8 loss 0.8696  val AUPRC 0.493 AUROC 0.705  (209s)
+ep  9 loss 0.8628  val AUPRC 0.506 AUROC 0.722  (236s)
+ep 10 loss 0.8572  val AUPRC 0.520 AUROC 0.735  (262s)
+ep 11 loss 0.8534  val AUPRC 0.532 AUROC 0.749  (288s)
+ep 12 loss 0.8468  val AUPRC 0.541 AUROC 0.757  (314s)
+ep 13 loss 0.8357  val AUPRC 0.549 AUROC 0.767  (341s)
+ep 14 loss 0.8236  val AUPRC 0.555 AUROC 0.772  (367s)
+ep 15 loss 0.8182  val AUPRC 0.560 AUROC 0.777  (393s)
+ep 16 loss 0.8088  val AUPRC 0.569 AUROC 0.786  (419s)
+ep 17 loss 0.7992  val AUPRC 0.573 AUROC 0.789  (446s)
+ep 18 loss 0.7915  val AUPRC 0.574 AUROC 0.793  (472s)
+ep 19 loss 0.7840  val AUPRC 0.578 AUROC 0.798  (498s)
+ep 20 loss 0.7759  val AUPRC 0.581 AUROC 0.802  (524s)
+ep 21 loss 0.7743  val AUPRC 0.584 AUROC 0.806  (550s)
+ep 22 loss 0.7621  val AUPRC 0.587 AUROC 0.807  (577s)
+ep 23 loss 0.7571  val AUPRC 0.591 AUROC 0.814  (603s)
+ep 24 loss 0.7554  val AUPRC 0.593 AUROC 0.814  (629s)
+ep 25 loss 0.7482  val AUPRC 0.596 AUROC 0.819  (655s)
+ep 26 loss 0.7433  val AUPRC 0.599 AUROC 0.822  (681s)
+ep 27 loss 0.7370  val AUPRC 0.600 AUROC 0.822  (707s)
+ep 28 loss 0.7336  val AUPRC 0.605 AUROC 0.827  (734s)
+ep 29 loss 0.7309  val AUPRC 0.608 AUROC 0.830  (760s)
+ep 30 loss 0.7224  val AUPRC 0.613 AUROC 0.832  (786s)
+TEST (held out): AUPRC 0.543  AUROC 0.812 over 21 antibiotics
+best epoch 30: AUPRC 0.613  AUROC 0.832 over 21 antibiotics  [789s]

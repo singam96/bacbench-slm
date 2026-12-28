@@ -73,3 +73,6 @@ paper/*.synctex.gz
 # Personal notes and committee slides
 todo.md
 SECOND DOCTORAL COMMITTEE MEETING.pptx
+
+# v2 head weights (small) are kept
+!results/v2/**/*.pt

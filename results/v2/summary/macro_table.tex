@@ -1,0 +1,17 @@
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Random split} & \multicolumn{2}{c}{Lineage-aware split} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & AUROC & AUPRC & AUROC & AUPRC \\
+\midrule
+Attention (gated MIL) & 0.918\,$\pm$\,0.007 & 0.773\,$\pm$\,0.052 & 0.862\,$\pm$\,0.063 & 0.702\,$\pm$\,0.043 \\
+1D CNN & 0.911\,$\pm$\,0.024 & 0.746\,$\pm$\,0.065 & 0.835\,$\pm$\,0.069 & 0.660\,$\pm$\,0.045 \\
+Transformer & 0.920\,$\pm$\,0.012 & 0.759\,$\pm$\,0.055 & 0.870\,$\pm$\,0.035 & 0.700\,$\pm$\,0.010 \\
+BiLSTM & 0.876\,$\pm$\,0.005 & 0.669\,$\pm$\,0.028 & 0.779\,$\pm$\,0.050 & 0.600\,$\pm$\,0.025 \\
+Mean pooling & 0.815\,$\pm$\,0.008 & 0.578\,$\pm$\,0.043 & 0.733\,$\pm$\,0.089 & 0.529\,$\pm$\,0.060 \\
+\midrule
+Presence/absence (exact proteins), logistic regression & 0.954\,$\pm$\,0.014 & 0.872\,$\pm$\,0.040 & 0.890\,$\pm$\,0.025 & 0.781\,$\pm$\,0.022 \\
+CARD genes, logistic regression & 0.951\,$\pm$\,0.004 & 0.874\,$\pm$\,0.026 & 0.907\,$\pm$\,0.017 & 0.819\,$\pm$\,0.029 \\
+CARD gene lookup (rule, no training) & 0.825\,$\pm$\,0.010 & 0.593\,$\pm$\,0.033 & 0.828\,$\pm$\,0.021 & 0.638\,$\pm$\,0.022 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,12 @@
+6055 genomes, 200,126 exact-protein features, 26,852,100 non-zeros
+DONE exact: val AUPRC 0.8952  test AUROC 0.9589 AUPRC 0.8725 over 20 antibiotics [216s]
+6055 genomes, 201,667 exact-protein features, 26,858,353 non-zeros
+DONE exact: val AUPRC 0.8818  test AUROC 0.9382 AUPRC 0.8319 over 21 antibiotics [240s]
+6055 genomes, 200,145 exact-protein features, 26,853,565 non-zeros
+DONE exact: val AUPRC 0.8832  test AUROC 0.9636 AUPRC 0.9117 over 19 antibiotics [238s]
+6055 genomes, 188,953 exact-protein features, 26,175,011 non-zeros
+DONE exact: val AUPRC 0.7583  test AUROC 0.8906 AUPRC 0.7608 over 20 antibiotics [228s]
+6055 genomes, 188,151 exact-protein features, 26,187,429 non-zeros
+DONE exact: val AUPRC 0.7498  test AUROC 0.9157 AUPRC 0.8041 over 20 antibiotics [238s]
+6055 genomes, 198,294 exact-protein features, 26,173,992 non-zeros
+DONE exact: val AUPRC 0.8581  test AUROC 0.8651 AUPRC 0.7772 over 21 antibiotics [223s]

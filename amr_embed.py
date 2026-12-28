@@ -116,11 +116,15 @@ def main() -> None:
     ap.add_argument("--tag", default="esm2_35m")
     ap.add_argument("--resume", action="store_true", help="start from the saved head_<tag>_<mode>.pt weights")
     ap.add_argument("--save-tag", default=None, help="name for outputs (default: --tag); use with --resume to keep originals")
+    ap.add_argument("--split-file", default=None,
+                    help="JSON with train/val/test genome names (make_splits.py). Early stopping uses val; test is scored once "
+                         "with the best-val weights. Default: the legacy results/split.json (train/val only).")
+    ap.add_argument("--seed", type=int, default=None, help="seed for init, batching and dropout (default: config seed)")
     a = ap.parse_args()
     save_tag = a.save_tag or a.tag
     cfg = CONFIG["amr"]
     os.makedirs(a.out, exist_ok=True)
-    seed = int(CONFIG["seed"])
+    seed = int(CONFIG["seed"]) if a.seed is None else a.seed
     torch.manual_seed(seed)
     np.random.seed(seed)
     dev = "cuda"
@@ -138,11 +142,16 @@ def main() -> None:
     print(f"{len(names)} genomes, {meta['n_proteins']:,} unique proteins, dim {meta['dim']}", flush=True)
 
     y, antibiotics = load_amr_labels(cfg, names)
-    s = json.load(open(os.path.join(a.out, "split.json")))                    # same split as amr.py
+    s = json.load(open(a.split_file or os.path.join(a.out, "split.json")))    # default: same split as amr.py
     pos = {n: i for i, n in enumerate(names)}
     train_idx = np.array([pos[n] for n in s["train"]])
     val_idx = np.array([pos[n] for n in s["val"]])
-    print(f"train {len(train_idx)}  val {len(val_idx)}  antibiotics {len(antibiotics)}", flush=True)
+    test_idx = np.array([pos[n] for n in s["test"]]) if "test" in s else None
+    assert not set(train_idx) & set(val_idx), "train/val overlap"
+    if test_idx is not None:
+        assert not (set(test_idx) & set(train_idx)) and not (set(test_idx) & set(val_idx)), "test overlaps train/val"
+    print(f"train {len(train_idx)}  val {len(val_idx)}  test {0 if test_idx is None else len(test_idx)}  "
+          f"antibiotics {len(antibiotics)}  seed {seed}", flush=True)
 
     ytr = y[train_idx]
     pc, nc = (ytr == 1).sum(0), (ytr == 0).sum(0)
@@ -174,18 +183,24 @@ def main() -> None:
             mask = mask & keep
         return E[idx].float(), mask, y_t[torch.from_numpy(ids).to(dev)]
 
-    def evaluate(model, mode):
+    def evaluate(model, mode, idx=None):
+        idx = val_idx if idx is None else idx
         model.eval()
         sc = []
         with torch.no_grad():
-            for i in range(0, len(val_idx), a.eval_batch_size):
-                x, m, _ = batch(val_idx[i:i + a.eval_batch_size], mode, False)
+            for i in range(0, len(idx), a.eval_batch_size):
+                x, m, _ = batch(idx[i:i + a.eval_batch_size], mode, False)
                 sc.append(torch.sigmoid(model(x, m)).cpu())
-        return amr_metrics(torch.cat(sc).numpy(), y[val_idx], antibiotics, int(cfg["min_positives_eval"]))
+        scores = torch.cat(sc).numpy()
+        rows, macro = amr_metrics(scores, y[idx], antibiotics, int(cfg["min_positives_eval"]))
+        evaluate.last_scores = scores
+        return rows, macro
 
     summary = {}
     for mode in a.modes.split(","):
         print(f"\n===== head: {mode} =====", flush=True)
+        torch.manual_seed(seed)                               # every head starts from the same seed, whatever ran before it
+        np.random.seed(seed)
         model = (SeqHead(meta["dim"], len(antibiotics), mode) if mode in ("transformer", "cnn", "bilstm")
                  else MILHead(meta["dim"], len(antibiotics), mode=mode)).to(dev)
         print(f"{sum(p.numel() for p in model.parameters()):,} parameters", flush=True)
@@ -224,8 +239,18 @@ def main() -> None:
                     print("early stop", flush=True)
                     break
         torch.save(best_state, os.path.join(a.out, f"head_{save_tag}_{mode}.pt"))
+        out = {"macro": best_macro, "per_antibiotic": best_rows, "epoch": best_ep, "embedding": meta, "seed": seed,
+               "max_epochs": a.epochs, "patience": a.patience}
+        if test_idx is not None:                              # score the held-out genomes once, with the best-val weights
+            model.load_state_dict(best_state)
+            t_rows, t_macro = evaluate(model, mode, test_idx)
+            np.save(os.path.join(a.out, f"test_scores_{save_tag}_{mode}.npy"), evaluate.last_scores)
+            out.update({"val_macro": best_macro, "val_per_antibiotic": best_rows,
+                        "test_macro": t_macro, "test_per_antibiotic": t_rows})
+            print(f"TEST (held out): AUPRC {t_macro['auprc']:.3f}  AUROC {t_macro['auroc']:.3f} "
+                  f"over {t_macro['n_evaluated']} antibiotics", flush=True)
         with open(os.path.join(a.out, f"amr_metrics_{save_tag}_{mode}.json"), "w") as f:
-            json.dump({"macro": best_macro, "per_antibiotic": best_rows, "epoch": best_ep, "embedding": meta}, f, indent=2)
+            json.dump(out, f, indent=2)
         summary[f"{save_tag}_{mode}"] = best_macro
         print(f"best epoch {best_ep}: AUPRC {best_macro['auprc']:.3f}  AUROC {best_macro['auroc']:.3f} "
               f"over {best_macro['n_evaluated']} antibiotics  [{time.time() - t0:.0f}s]", flush=True)

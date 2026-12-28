@@ -1,6 +1,6 @@
 # Handoff — BacBench-SLM
 
-Last updated: 2026-11-11 · Branch `main` · HEAD `fb11352` (pushed to `origin/main`)
+Last updated: 2026-12-28 · Branch `main`
 
 ## What this project is
 
@@ -16,28 +16,29 @@ has two tasks:
 The original project was titled "AMR prediction" but only predicted gene function and never loaded
 resistance labels. That gap is now closed by the AMR task.
 
-## Current results (AMR)
+## Current results (AMR), protocol v2 (2026-12)
 
-Macro over the 21 antibiotics with at least 10 resistant validation genomes. 6,055 labelled genomes,
-random genome split (seed 42): 5,450 train / 605 validation.
+Held-out test genomes, three seeds, equal budget for all heads, random and lineage-aware splits; see
+`results/README.md` for the protocol and file layout. Macro over antibiotics with >= 10 resistant test
+genomes, mean ± sd over seeds.
 
-| Model | Input | AUROC | AUPRC |
-|---|---|---|---|
-| Attention head | ESM-2 35M vectors of **all** proteins | 0.931 | 0.786 |
-| CNN head | same | 0.925 | 0.798 |
-| Transformer head | same | 0.923 | 0.772 |
-| BiLSTM head (+10 epochs) | same | 0.912 | 0.753 |
-| Mean-pool head (baseline) | same | 0.843 | 0.621 |
-| Raw-sequence CNN (`amr.py`) | 64 random proteins per genome | 0.593 | 0.340 |
+| Method | Random AUROC | Random AUPRC | Lineage AUROC | Lineage AUPRC |
+|---|---|---|---|---|
+| Attention (gated MIL) | 0.918 ± 0.007 | 0.773 ± 0.052 | 0.862 ± 0.063 | 0.702 ± 0.043 |
+| 1D CNN | 0.911 ± 0.024 | 0.746 ± 0.065 | 0.835 ± 0.069 | 0.660 ± 0.045 |
+| Transformer | 0.920 ± 0.012 | 0.759 ± 0.055 | 0.870 ± 0.035 | 0.700 ± 0.010 |
+| BiLSTM | 0.876 ± 0.005 | 0.669 ± 0.028 | 0.779 ± 0.050 | 0.600 ± 0.025 |
+| Mean pooling | 0.815 ± 0.008 | 0.578 ± 0.043 | 0.733 ± 0.089 | 0.529 ± 0.060 |
+| Presence/absence, exact proteins (logistic regression) | 0.954 ± 0.014 | 0.872 ± 0.040 | 0.890 ± 0.025 | 0.781 ± 0.022 |
+| CARD genes (logistic regression) | 0.951 ± 0.004 | 0.874 ± 0.026 | 0.907 ± 0.017 | 0.819 ± 0.029 |
+| CARD rule (no training) | 0.825 ± 0.010 | 0.593 ± 0.033 | 0.828 ± 0.021 | 0.638 ± 0.022 |
 
-Reading it: seeing every protein (via a pretrained encoder) is what matters (0.59 → ~0.92). The
-top three heads are within noise of each other. Per-antibiotic numbers, weights, logs and the
-split are in `results/`; a 5-page PDF is `results/AMR_results_report.pdf`.
-
-**Do not quote these as final.** Single runs, one seed; best epoch chosen on the same validation
-genomes the scores come from (no held-out test set); random split, so near-identical strains can sit
-on both sides; BiLSTM / attention / mean were still improving at the 30-epoch cap; no simple
-baseline has been run.
+Reading it: attention / Transformer / CNN cannot be separated; learned aggregation beats mean pooling;
+every head drops on the lineage-aware split; **logistic regression on gene presence/absence beats every
+embedding head**. Attention finds aminoglycoside CARD genes (top-10 hit rate 0.98 / 0.69 / 0.65 for
+gentamicin / tobramycin / streptomycin vs chance <0.01) but not other classes. The paper, slides and
+`results/v2/summary/` all derive from `results/v2/summary/summary.json`. The old single-seed numbers
+(0.931 attention etc.) came from a protocol that reported on the early-stopping set; do not quote them.
 
 ## How the AMR pipeline works
 
@@ -127,35 +128,25 @@ mean ~2 min. For the raw-seq BiLSTM and Transformer only a 60-batch probe exists
 
 ## Known issues / open items
 
-1. **Evaluation is not final** — see the caveats above. Needs a held-out test split, ideally
-   lineage-aware, plus several seeds.
-2. **No simple baseline on the full genome** (gene presence/absence + logistic regression). Without it
-   we cannot say how much of 0.92 needs a neural network.
-3. `amr.py` end-to-end results exist only for the CNN. The raw-seq BiLSTM and Transformer runs were
-   stopped; the genome-level Random Forest in `amr.py` only ran in the smoke test (64 proteins/genome).
-4. `amr_embed.py` depends on `split.json` from `amr.py` (see Gotcha). A fallback that recomputes the
-   same seeded split from the genome list would remove this.
-5. The two report scripts do not read AMR metrics; `results/AMR_results_report.pdf` was built by an
-   ad-hoc matplotlib script (not in the repo).
-6. 42 E. coli strain taxids are missed by the species filter (see Dataset facts).
-7. **Gene-function task** (unchanged): top-15 `product` strings cover only ~8.8% of proteins (rest are
-   `-100`), classes are noisy stringified lists, so its accuracies (RF 0.969, CNN 0.924, BiLSTM 0.878,
-   Transformer 0.854) look better than they are. Its checkpoints/logs are gone, so
-   `create_html_report.py` cannot regenerate its report without retraining. Metrics are parsed from
-   checkpoint filenames.
-8. **Decks** (`AMR Prediction- Bi-LSTM vs Transformers.pptx`, gitignored; `SECOND DOCTORAL COMMITTEE
-   MEETING.pptx`, untracked) still describe the gene-function task (slides 4-13) with its numbers. They
-   have **not** been updated for the AMR results. `todo.md` still lists the visual fit check as pending.
+1. Lineage split is a proxy (accessory-proteome clusters), not a phylogenetic tree.
+2. Random-split runs often hit the 30-epoch cap (heads may be slightly under-trained).
+3. Proteins are truncated at 512 aa; 42% of confident CARD hits are longer (vs 19% of all proteins).
+   `embed_long.py` (1,024-aa re-embedding) exists but was never run, so a longer window is untested.
+4. CARD baselines use homolog models only (no point mutations such as gyrA/parC).
+5. The old end-to-end raw-sequence CNN (`amr.py`) was not re-run under protocol v2 and is no longer reported.
+6. `amr.py` pulls in sklearn / pytorch-lightning; `amr_embed.py` imports it. A local CPU run of `amr_attention.py`
+   needs those packages (or stub the `amr` module).
+7. 42 E. coli strain taxids are missed by the species filter (see Dataset facts).
+8. **Gene-function task** (unchanged): see earlier notes in git history.
 9. No tests, no CI, no linter config.
 
 ## Recommended next steps
 
-| Step | Why | Cost |
-|---|---|---|
-| Held-out test split (+ lineage-aware option), re-run heads with early stopping and 3+ seeds | makes the numbers defensible | ~1-2 h GPU, <$1 |
-| Gene presence/absence baseline (cluster proteins, logistic regression) | the standard AMR baseline; shows what the neural heads add | a few hours incl. clustering |
-| Update the committee deck to the AMR task and results | decks are out of sync with the code | manual |
-| Optional: larger ESM-2 (150M / 650M); extend `create_report*.py` to AMR metrics; add the missing 42 strain taxids | quality / completeness | varies |
+| Step | Why |
+|---|---|
+| Re-embed with a 1,024-aa window (`embed_long.py`) and retrain the heads | tests whether truncation hurts resistance genes |
+| Combine embeddings with presence/absence features | the two are complementary in principle |
+| Phylogeny-based split, other species | stronger generalisation test |
 
 ## Verification commands
 

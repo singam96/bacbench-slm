@@ -1,0 +1,12 @@
+260 CARD models present among genomes; mean 52.0 per genome
+DONE card_rule: val AUPRC 0.5880  test AUROC 0.7748 AUPRC 0.5349 over 20 antibiotics [4s]
+260 CARD models present among genomes; mean 52.0 per genome
+DONE card_rule: val AUPRC 0.5488  test AUROC 0.7907 AUPRC 0.5530 over 21 antibiotics [4s]
+260 CARD models present among genomes; mean 52.0 per genome
+DONE card_rule: val AUPRC 0.5662  test AUROC 0.7815 AUPRC 0.5864 over 19 antibiotics [4s]
+260 CARD models present among genomes; mean 52.0 per genome
+DONE card_rule: val AUPRC 0.5133  test AUROC 0.7760 AUPRC 0.5734 over 20 antibiotics [4s]
+260 CARD models present among genomes; mean 52.0 per genome
+DONE card_rule: val AUPRC 0.5482  test AUROC 0.8104 AUPRC 0.5996 over 20 antibiotics [4s]
+260 CARD models present among genomes; mean 52.0 per genome
+DONE card_rule: val AUPRC 0.6172  test AUROC 0.7296 AUPRC 0.6114 over 21 antibiotics [5s]

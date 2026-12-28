@@ -1,0 +1,450 @@
+{
+ "split": "results/v2/splits/lineage_seed2.json",
+ "head": "results/v2/lineage_seed2/head_esm2_35m_attn.pt",
+ "topk": [
+  10,
+  50
+ ],
+ "class_matching": {
+  "macro": {
+   "top10": 0.10179933829898609,
+   "top50": 0.10179933829898609,
+   "chance10": 0.0041974310814859,
+   "chance50": 0.020841479093810848,
+   "n_antibiotics": 22
+  },
+  "per_antibiotic": [
+   {
+    "antibiotic": "ceftriaxone",
+    "n_genomes": 352,
+    "top10": 0.0,
+    "chance10": 0.0054984395598003345,
+    "top50": 0.0,
+    "chance50": 0.027283809136681228,
+    "median_best_rank_percentile": 0.3222154800431499,
+    "mean_matching_proteins": 2.7017045454545454
+   },
+   {
+    "antibiotic": "cefazolin",
+    "n_genomes": 350,
+    "top10": 0.0,
+    "chance10": 0.005188319805681243,
+    "top50": 0.0,
+    "chance50": 0.02576092579974909,
+    "median_best_rank_percentile": 0.3890580032073317,
+    "mean_matching_proteins": 2.5428571428571427
+   },
+   {
+    "antibiotic": "piperacillin-tazobactam",
+    "n_genomes": 28,
+    "top10": 0.0,
+    "chance10": 0.004262250064179169,
+    "top50": 0.0,
+    "chance50": 0.021188979636100384,
+    "median_best_rank_percentile": 0.39688302771207606,
+    "mean_matching_proteins": 2.142857142857143
+   },
+   {
+    "antibiotic": "ampicillin",
+    "n_genomes": 547,
+    "top10": 0.0,
+    "chance10": 0.0029328593340879196,
+    "top50": 0.0,
+    "chance50": 0.014623716668917217,
+    "median_best_rank_percentile": 0.3703628623555646,
+    "mean_matching_proteins": 1.436928702010969
+   },
+   {
+    "antibiotic": "amoxicillin-clavulanic acid",
+    "n_genomes": 61,
+    "top10": 0.0,
+    "chance10": 0.004098419328365985,
+    "top50": 0.0,
+    "chance50": 0.02038641927732463,
+    "median_best_rank_percentile": 0.36565040650406505,
+    "mean_matching_proteins": 2.0327868852459017
+   },
+   {
+    "antibiotic": "cefepime",
+    "n_genomes": 120,
+    "top10": 0.0,
+    "chance10": 0.005680368643341936,
+    "top50": 0.0,
+    "chance50": 0.028172353225484267,
+    "median_best_rank_percentile": 0.3566051011805276,
+    "mean_matching_proteins": 2.825
+   },
+   {
+    "antibiotic": "ciprofloxacin",
+    "n_genomes": 147,
+    "top10": 0.0,
+    "chance10": 0.0020507899286985056,
+    "top50": 0.0,
+    "chance50": 0.010252285826659182,
+    "median_best_rank_percentile": 0.5780848963474827,
+    "mean_matching_proteins": 1.0204081632653061
+   },
+   {
+    "antibiotic": "gentamicin",
+    "n_genomes": 214,
+    "top10": 0.9719626168224299,
+    "chance10": 0.005721667766894609,
+    "top50": 0.9719626168224299,
+    "chance50": 0.02831101951669591,
+    "median_best_rank_percentile": 0.0,
+    "mean_matching_proteins": 2.8457943925233646
+   },
+   {
+    "antibiotic": "meropenem",
+    "n_genomes": 9,
+    "top10": 0.0,
+    "chance10": 0.002379539385284778,
+    "top50": 0.0,
+    "chance50": 0.011880765619325507,
+    "median_best_rank_percentile": 0.3026163909195845,
+    "mean_matching_proteins": 1.2222222222222223
+   },
+   {
+    "antibiotic": "ertapenem",
+    "n_genomes": 6,
+    "top10": 0.0,
+    "chance10": 0.0022980674621172112,
+    "top50": 0.0,
+    "chance50": 0.01147727962806446,
+    "median_best_rank_percentile": 0.38088921487085087,
+    "mean_matching_proteins": 1.1666666666666667
+   },
+   {
+    "antibiotic": "ceftazidime",
+    "n_genomes": 166,
+    "top10": 0.0,
+    "chance10": 0.0057209694476842736,
+    "top50": 0.0,
+    "chance50": 0.028372723156688363,
+    "median_best_rank_percentile": 0.38179617666806515,
+    "mean_matching_proteins": 2.825301204819277
+   },
+   {
+    "antibiotic": "cefotaxime",
+    "n_genomes": 30,
+    "top10": 0.0,
+    "chance10": 0.005590105949983729,
+    "top50": 0.0,
+    "chance50": 0.027724646130962673,
+    "median_best_rank_percentile": 0.7234389684196505,
+    "mean_matching_proteins": 2.8
+   },
+   {
+    "antibiotic": "imipenem",
+    "n_genomes": 6,
+    "top10": 0.0,
+    "chance10": 0.002584828117670912,
+    "top50": 0.0,
+    "chance50": 0.012898743627707099,
+    "median_best_rank_percentile": 0.36881495546971244,
+    "mean_matching_proteins": 1.3333333333333333
+   },
+   {
+    "antibiotic": "cefoxitin",
+    "n_genomes": 71,
+    "top10": 0.0,
+    "chance10": 0.005761421165518375,
+    "top50": 0.0,
+    "chance50": 0.028560653499814397,
+    "median_best_rank_percentile": 0.34345351043643263,
+    "mean_matching_proteins": 2.859154929577465
+   },
+   {
+    "antibiotic": "aztreonam",
+    "n_genomes": 38,
+    "top10": 0.0,
+    "chance10": 0.002163038675799148,
+    "top50": 0.0,
+    "chance50": 0.010809093770656966,
+    "median_best_rank_percentile": 0.3574359687401957,
+    "mean_matching_proteins": 1.0789473684210527
+   },
+   {
+    "antibiotic": "ampicillin-sulbactam",
+    "n_genomes": 47,
+    "top10": 0.0,
+    "chance10": 0.003930444504263271,
+    "top50": 0.0,
+    "chance50": 0.01956530178780357,
+    "median_best_rank_percentile": 0.7479263605098119,
+    "mean_matching_proteins": 1.9574468085106382
+   },
+   {
+    "antibiotic": "trimethoprim-sulfamethoxazole",
+    "n_genomes": 286,
+    "top10": 0.0,
+    "chance10": 0.005270630224202291,
+    "top50": 0.0,
+    "chance50": 0.026165245694137827,
+    "median_best_rank_percentile": 0.05550990596183694,
+    "mean_matching_proteins": 2.56993006993007
+   },
+   {
+    "antibiotic": "tobramycin",
+    "n_genomes": 113,
+    "top10": 0.6814159292035398,
+    "chance10": 0.004991961217523515,
+    "top50": 0.6814159292035398,
+    "chance50": 0.024767000695306983,
+    "median_best_rank_percentile": 0.0,
+    "mean_matching_proteins": 2.495575221238938
+   },
+   {
+    "antibiotic": "tetracycline",
+    "n_genomes": 293,
+    "top10": 0.0,
+    "chance10": 0.002169874836220879,
+    "top50": 0.0,
+    "chance50": 0.010843260793923637,
+    "median_best_rank_percentile": 0.12442874948068135,
+    "mean_matching_proteins": 1.0614334470989761
+   },
+   {
+    "antibiotic": "levofloxacin",
+    "n_genomes": 137,
+    "top10": 0.0,
+    "chance10": 0.0020662449067548735,
+    "top50": 0.0,
+    "chance50": 0.01032889886411554,
+    "median_best_rank_percentile": 0.590742251223491,
+    "mean_matching_proteins": 1.0291970802919708
+   },
+   {
+    "antibiotic": "streptomycin",
+    "n_genomes": 29,
+    "top10": 0.5862068965517241,
+    "chance10": 0.008999064208917032,
+    "top50": 0.5862068965517241,
+    "chance50": 0.044267936084627736,
+    "median_best_rank_percentile": 0.0,
+    "mean_matching_proteins": 4.586206896551724
+   },
+   {
+    "antibiotic": "sulfisoxazole",
+    "n_genomes": 23,
+    "top10": 0.0,
+    "chance10": 0.002984179259699824,
+    "top50": 0.0,
+    "chance50": 0.014871481623092066,
+    "median_best_rank_percentile": 0.04583333333333333,
+    "mean_matching_proteins": 1.5217391304347827
+   }
+  ]
+ },
+ "any_card_hit": {
+  "macro": {
+   "top10": 0.37153126060525027,
+   "top50": 0.3865739956479854,
+   "chance10": 0.01908152085620992,
+   "chance50": 0.09137393090888342,
+   "n_antibiotics": 25
+  },
+  "per_antibiotic": [
+   {
+    "antibiotic": "ceftriaxone",
+    "n_genomes": 352,
+    "top10": 0.35511363636363635,
+    "chance10": 0.01886778916563454,
+    "top50": 0.35511363636363635,
+    "chance50": 0.09046470022951951
+   },
+   {
+    "antibiotic": "cefazolin",
+    "n_genomes": 350,
+    "top10": 0.36857142857142855,
+    "chance10": 0.017499822954005154,
+    "top50": 0.36857142857142855,
+    "chance50": 0.08402628015907004
+   },
+   {
+    "antibiotic": "piperacillin-tazobactam",
+    "n_genomes": 29,
+    "top10": 0.5517241379310345,
+    "chance10": 0.021969876569891012,
+    "top50": 0.5517241379310345,
+    "chance50": 0.10486744404218779
+   },
+   {
+    "antibiotic": "ampicillin",
+    "n_genomes": 567,
+    "top10": 0.35978835978835977,
+    "chance10": 0.016435582938142526,
+    "top50": 0.35978835978835977,
+    "chance50": 0.07905996396202711
+   },
+   {
+    "antibiotic": "amoxicillin-clavulanic acid",
+    "n_genomes": 64,
+    "top10": 0.390625,
+    "chance10": 0.018216943980471266,
+    "top50": 0.390625,
+    "chance50": 0.0873192488355295
+   },
+   {
+    "antibiotic": "cefepime",
+    "n_genomes": 120,
+    "top10": 0.475,
+    "chance10": 0.019124232619733714,
+    "top50": 0.475,
+    "chance50": 0.09168632124213814
+   },
+   {
+    "antibiotic": "ciprofloxacin",
+    "n_genomes": 427,
+    "top10": 0.32786885245901637,
+    "chance10": 0.01657113440341732,
+    "top50": 0.32786885245901637,
+    "chance50": 0.0796012524512305
+   },
+   {
+    "antibiotic": "gentamicin",
+    "n_genomes": 217,
+    "top10": 0.9585253456221198,
+    "chance10": 0.020072724161775864,
+    "top50": 0.9585253456221198,
+    "chance50": 0.09622142500273831
+   },
+   {
+    "antibiotic": "meropenem",
+    "n_genomes": 12,
+    "top10": 0.0,
+    "chance10": 0.02819828298226479,
+    "top50": 0.0,
+    "chance50": 0.13344762315688863
+   },
+   {
+    "antibiotic": "ertapenem",
+    "n_genomes": 13,
+    "top10": 0.38461538461538464,
+    "chance10": 0.020155961116293912,
+    "top50": 0.5384615384615384,
+    "chance50": 0.09625495752884315
+   },
+   {
+    "antibiotic": "erythromycin",
+    "n_genomes": 6,
+    "top10": 0.0,
+    "chance10": 0.013989102831259445,
+    "top50": 0.0,
+    "chance50": 0.06675488024406623
+   },
+   {
+    "antibiotic": "ceftazidime",
+    "n_genomes": 166,
+    "top10": 0.35542168674698793,
+    "chance10": 0.01862376814053294,
+    "top50": 0.35542168674698793,
+    "chance50": 0.08935168207458655
+   },
+   {
+    "antibiotic": "cefotaxime",
+    "n_genomes": 30,
+    "top10": 0.0,
+    "chance10": 0.01779124139046775,
+    "top50": 0.0,
+    "chance50": 0.08528599263190825
+   },
+   {
+    "antibiotic": "imipenem",
+    "n_genomes": 6,
+    "top10": 0.5,
+    "chance10": 0.02865588597686347,
+    "top50": 0.5,
+    "chance50": 0.1356735922561014
+   },
+   {
+    "antibiotic": "cefoxitin",
+    "n_genomes": 71,
+    "top10": 0.38028169014084506,
+    "chance10": 0.01684044659858838,
+    "top50": 0.38028169014084506,
+    "chance50": 0.08088742940709791
+   },
+   {
+    "antibiotic": "aztreonam",
+    "n_genomes": 120,
+    "top10": 0.5916666666666667,
+    "chance10": 0.020383381121794244,
+    "top50": 0.5916666666666667,
+    "chance50": 0.09749833646183939
+   },
+   {
+    "antibiotic": "ampicillin-sulbactam",
+    "n_genomes": 48,
+    "top10": 0.0,
+    "chance10": 0.0218907114925949,
+    "top50": 0.0,
+    "chance50": 0.10440688136062448
+   },
+   {
+    "antibiotic": "trimethoprim-sulfamethoxazole",
+    "n_genomes": 294,
+    "top10": 0.43537414965986393,
+    "chance10": 0.022662402567936696,
+    "top50": 0.43537414965986393,
+    "chance50": 0.10839330544194255
+   },
+   {
+    "antibiotic": "tobramycin",
+    "n_genomes": 116,
+    "top10": 0.6637931034482759,
+    "chance10": 0.018497110770727118,
+    "top50": 0.6637931034482759,
+    "chance50": 0.08890822796385099
+   },
+   {
+    "antibiotic": "tetracycline",
+    "n_genomes": 300,
+    "top10": 0.38666666666666666,
+    "chance10": 0.020405177949072376,
+    "top50": 0.38666666666666666,
+    "chance50": 0.09782300534685133
+   },
+   {
+    "antibiotic": "nalidixic acid",
+    "n_genomes": 5,
+    "top10": 0.2,
+    "chance10": 0.010647304298816617,
+    "top50": 0.2,
+    "chance50": 0.05179701388878673
+   },
+   {
+    "antibiotic": "levofloxacin",
+    "n_genomes": 388,
+    "top10": 0.33505154639175255,
+    "chance10": 0.01677586039027789,
+    "top50": 0.33505154639175255,
+    "chance50": 0.08055527303564933
+   },
+   {
+    "antibiotic": "nitrofurantoin",
+    "n_genomes": 9,
+    "top10": 0.1111111111111111,
+    "chance10": 0.01520273017858161,
+    "top50": 0.3333333333333333,
+    "chance50": 0.07331708093801617
+   },
+   {
+    "antibiotic": "streptomycin",
+    "n_genomes": 31,
+    "top10": 0.5483870967741935,
+    "chance10": 0.018285483527008234,
+    "top50": 0.5483870967741935,
+    "chance50": 0.08795277781838824
+   },
+   {
+    "antibiotic": "sulfisoxazole",
+    "n_genomes": 23,
+    "top10": 0.6086956521739131,
+    "chance10": 0.0192750632790963,
+    "top50": 0.6086956521739131,
+    "chance50": 0.09279357724220319
+   }
+  ]
+ }
+}

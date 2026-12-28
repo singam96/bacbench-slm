@@ -1,11 +1,53 @@
-# AMR results (ESM-2 35M embeddings + trained heads)
+# AMR results
+
+## Current results: `results/v2/` (use these)
+
+Protocol (July-style review fixes, run Dec 2026): 3-way 80/10/10 splits (train/val/test), **random** and
+**lineage-aware** (accessory-proteome Jaccard clusters, whole clusters per partition), 3 seeds each
+(`make_splits.py`). All five heads get the same budget (max 30 epochs, patience 8, AdamW 1e-3, early
+stopping on validation macro AUPRC); the test set is scored once. Baselines: exact-protein
+presence/absence logistic regression, CARD-gene logistic regression, untrained CARD rule
+(`amr_baseline.py`, `amr_card.py`). Attention-vs-CARD analysis: `amr_attention.py`.
+Macro = mean over antibiotics with >= 10 resistant test genomes (19 to 21 per run); mean ± sd over 3 seeds.
+
+| Method | Random AUROC | Random AUPRC | Lineage AUROC | Lineage AUPRC |
+|---|---|---|---|---|
+| Attention (gated MIL) | 0.918 ± 0.007 | 0.773 ± 0.052 | 0.862 ± 0.063 | 0.702 ± 0.043 |
+| 1D CNN | 0.911 ± 0.024 | 0.746 ± 0.065 | 0.835 ± 0.069 | 0.660 ± 0.045 |
+| Transformer | 0.920 ± 0.012 | 0.759 ± 0.055 | 0.870 ± 0.035 | 0.700 ± 0.010 |
+| BiLSTM | 0.876 ± 0.005 | 0.669 ± 0.028 | 0.779 ± 0.050 | 0.600 ± 0.025 |
+| Mean pooling | 0.815 ± 0.008 | 0.578 ± 0.043 | 0.733 ± 0.089 | 0.529 ± 0.060 |
+| Presence/absence, exact proteins (logistic regression) | 0.954 ± 0.014 | 0.872 ± 0.040 | 0.890 ± 0.025 | 0.781 ± 0.022 |
+| CARD genes (logistic regression) | 0.951 ± 0.004 | 0.874 ± 0.026 | 0.907 ± 0.017 | 0.819 ± 0.029 |
+| CARD rule (no training) | 0.825 ± 0.010 | 0.593 ± 0.033 | 0.828 ± 0.021 | 0.638 ± 0.022 |
+
+Take-aways: attention, Transformer and CNN are indistinguishable; gene-content logistic regression beats
+every embedding head on both splits; all learned heads drop on the lineage-aware split. The attention
+head ranks CARD aminoglycoside genes in its top 10 (gentamicin 98%, tobramycin 69%, streptomycin 65%;
+chance <1%) but not genes of other drug classes (0% in all runs).
+
+Layout: `v2/{random,lineage}_seed{0,1,2}/` (metrics JSON, `head_*.pt`, `test_scores_*.npy`, logs),
+`v2/baselines/`, `v2/splits/`, `v2/card/` (`card_hits.tsv`, `card_summary.json`), `v2/attention/` and
+`v2/attention_variable/` (CARD genes carried by <= 50% of genomes), `v2/summary/` (`summary.json`, tables,
+figures, `report.txt`; regenerate with `aggregate_results.py --root results/v2 ...`).
+`run_experiments.sh` runs the heads. Embeddings were regenerated in about 1 hour on an RTX A5000 (not stored).
+
+Caveats: several random-split runs reach the 30-epoch cap; the lineage split is a proxy for phylogeny;
+CARD homolog models miss point mutations; proteins are truncated at 512 aa (`embed_long.py`, a 1,024-aa
+re-embedding script, was written but not run).
+
+## Superseded: the original single-seed run (files directly in `results/`)
+
+Kept for history. It used one random split with early stopping and reporting on the same 605 validation
+genomes, a single seed and extra BiLSTM epochs, and no baseline. Do not cite these numbers.
+
 
 Genome-level resistance prediction for **37 antibiotics** on **6,055 labelled E. coli genomes**
 (taxid 562). Each genome is a set of ~4,700 unique proteins; every protein is embedded once with
 `facebook/esm2_t12_35M_UR50D` (mean-pooled, 480 dims) and a small trained head reads all of them.
 Code: `embed.py`, `order.py`, `amr_embed.py`. Raw-sequence baseline: `amr.py`.
 
-## Results
+## Results (superseded)
 
 Macro over the 21 antibiotics with at least 10 resistant validation genomes. 605 validation
 genomes (`split.json`: 5,450 train / 605 val, random, seed 42).
