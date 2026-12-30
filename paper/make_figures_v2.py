@@ -6,6 +6,8 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+matplotlib.rcParams["pdf.fonttype"] = 42  # embed TrueType, no Type 3 fonts (IEEE PDF eXpress)
+matplotlib.rcParams["ps.fonttype"] = 42
 import numpy as np
 
 labels_csv, names_npz, summary_dir, out_dir = sys.argv[1:5]

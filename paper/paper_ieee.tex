@@ -44,6 +44,7 @@ The attention weights locate known resistance genes for aminoglycosides (98\% fo
 Antimicrobial resistance (AMR) is a growing clinical problem, and phenotypic susceptibility tests take a day or more after culture.
 Whole-genome sequencing motivates models that predict resistance directly from the genome, by looking up known resistance genes or by training on gene presence/absence or $k$-mer features \cite{moradigaravand2018}.
 Protein language models such as ESM-2 \cite{lin2023} offer a different representation: a dense vector per protein learned from evolutionary-scale data.
+This is an intelligent-computing problem in healthcare: a scalable pipeline that turns millions of sequences into a clinical prediction on a single GPU.
 A genome is a \emph{set} of proteins and a resistance phenotype is often driven by a few of them hidden among thousands, which is the multiple-instance setting \cite{ilse2018}; the difficulty is scale (about 4{,}700 distinct proteins per \textit{E.~coli} genome).
 
 \noindent\textbf{Contributions.}
