@@ -14,11 +14,11 @@ const MAC = (k, m, f) => TUNED.includes(m) ? V3[`${k}/${f.replace("test_", "")}`
 const IMG = (n) => path.join(__dirname, "img", n);
 
 // ---------- placeholders (edit these) ----------
-const CONF = "[Conference name]";
-const PAPER_ID = "[Paper ID]";
+const CONF = "PESCCIMCON 2027";
+const PAPER_ID = "Paper ID: 730";
 const SESSION = ["Session No. [   ]", "Track: [   ]", "[Date]"];
 const SHORT = "Genome-level AMR prediction from protein embeddings";
-const TOTAL = 23;
+const TOTAL = 25;
 
 // ---------- theme ----------
 const C = {
@@ -104,7 +104,7 @@ function heading(s, text, x, y, w) {
   s.addText("Remya K\u00B9, Dr. Shibily Joseph\u00B2", { x: 0.8, y: 4.25, w: 11.73, h: 0.5, align: "center", fontSize: 22, color: C.ink, fontFace: BODY });
   s.addText("Government Engineering College, Thrissur", { x: 0.8, y: 4.8, w: 11.73, h: 0.45, align: "center", fontSize: 18, color: C.ink, fontFace: BODY });
   s.addText(SESSION.join("\n"), { x: 0.8, y: 5.5, w: 11.73, h: 1.2, align: "center", valign: "top", fontSize: 16, color: C.grey, fontFace: BODY });
-  s.addNotes("Placeholders to fill in: paper ID, conference name and logos, session number, track and date.");
+  s.addNotes("Placeholders still to fill in: conference logos, session number, track and date.");
 }
 
 // ============ 2. Outline ============
@@ -199,13 +199,13 @@ function heading(s, text, x, y, w) {
 {
   const s = content("Methodology");
   heading(s, "Pipeline: embed once, then train small heads", 0.7, 1.3, 11.9);
-  const w = 8.6, h = w * 506 / 1584;
-  s.addImage({ path: IMG("pipeline.png"), x: (13.33 - w) / 2, y: 1.8, w, h });
+  const w = 9.8, h = w * 506 / 1584;
+  s.addImage({ path: IMG("pipeline.png"), x: (13.33 - w) / 2, y: 1.75, w, h });
   addBullets(s, [
     "ESM-2 35M (frozen, half precision): residue vectors mean-pooled, truncated at 512 residues, one 480-d vector per protein",
     "Embedding 1.35 M sequences took about an hour on one RTX A5000 GPU; the 1.3 GB matrix stays on the GPU",
     "One model predicts all 37 antibiotics; untested pairs are masked out of the loss",
-  ], { x: 0.7, y: 4.95, w: 11.9, h: 2.0 }, { size: 17, gap: 8 });
+  ], { x: 0.7, y: 5.0, w: 11.9, h: 2.0 }, { size: 18, gap: 8 });
 }
 
 // ============ 10. Attention head ============
@@ -270,7 +270,7 @@ function heading(s, text, x, y, w) {
     "Per-antibiotic positive weight w = clip(N\u207B / N\u207A, 1, 10)",
     "AdamW, lr 1e-3, weight decay 0.01",
     "Batch of 16 genomes; attention and CNN: 60 epochs, tuned (attention lr 1e-3, CNN lr 3e-4); other heads: 30 epochs",
-    "Early stopping (patience 8) on validation macro AUPRC; test scored once",
+    "Early stopping on validation macro AUPRC (patience 8; 10 for the tuned heads); test scored once",
   ], { x: 0.7, y: 1.95, w: 5.8, h: 4.9 }, { size: 18, gap: 10 });
   heading(s, "Evaluation", 7.0, 1.35, 5.6);
   addBullets(s, [
@@ -303,14 +303,14 @@ function heading(s, text, x, y, w) {
 // ============ 14. Results chart ============
 {
   const s = content("Experimental Results");
-  const w = 11.3, h = w * 665 / 2090;
-  s.addImage({ path: IMG("macro_metrics_v3.png"), x: (13.33 - w) / 2, y: 1.2, w, h });
+  const w = 11.6, h = w * 778 / 2090;
+  s.addImage({ path: IMG("macro_slide.png"), x: (13.33 - w) / 2, y: 1.15, w, h });
   addBullets(s, [
     ["Tuned attention and CNN are close to each other; ", "both trail the gene-content models"],
     ["Learned aggregation ", `beats mean pooling: AUROC ${MAC("random", "attn", "test_auroc")} vs ${MAC("random", "mean", "test_auroc")} (random)`],
     "Every head drops on the lineage-aware split",
     ["Gene content leads on both splits: ", "attention is level with CARD genes only in random-split AUROC"],
-  ], { x: 0.9, y: 5.3, w: 11.5, h: 1.7 }, { size: 17, gap: 6 });
+  ], { x: 0.9, y: 5.6, w: 11.5, h: 1.45 }, { size: 16, gap: 4 });
 }
 
 // ============ 15. Attention vs CARD ============
@@ -352,6 +352,54 @@ function heading(s, text, x, y, w) {
   ], { x: 0.9, y: 5.25, w: 11.5, h: 1.7 }, { size: 16, gap: 6 });
 }
 
+// ============ Fair-test checks (window, encoder) ============
+{
+  const s = content("Experimental Results");
+  heading(s, "Is the comparison unfair to the embeddings? Longer window, larger encoder", 0.7, 1.25, 11.9);
+  const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
+  const D = [
+    ["Attention, ESM-2 35M, 512 residues", "0.945", "0.826", "0.850", "0.692"],
+    ["Attention, ESM-2 35M, 1,024 residues", "0.944", "0.817", "0.873", "0.733"],
+    ["Attention, ESM-2 150M, 1,024 residues", "0.942", "0.834", "0.832", "0.709"],
+    ["1D CNN, ESM-2 35M, 512 residues", "0.935", "0.798", "0.874", "0.726"],
+    ["1D CNN, ESM-2 35M, 1,024 residues", "0.936", "0.795", "0.871", "0.725"],
+    ["1D CNN, ESM-2 150M, 1,024 residues", "0.923", "0.765", "0.852", "0.710"],
+    ["Presence/absence", "0.954", "0.872", "0.890", "0.781", "g"],
+    ["CARD genes", "0.951", "0.874", "0.907", "0.819", "g"],
+  ];
+  const rows = [
+    [hd("Head and encoder (seeds 0 to 2)"), hd("Random split", "center", { colspan: 2 }), hd("Lineage-aware", "center", { colspan: 2 })],
+    [hd(""), hd("AUROC", "center"), hd("AUPRC", "center"), hd("AUROC", "center"), hd("AUPRC", "center")],
+    ...D.map((r) => [{ text: r[0], options: r[5] ? { fill: { color: C.paleBrand }, bold: true } : {} }, ...r.slice(1, 5).map((v) => ({ text: v, options: { align: "center", ...(r[5] ? { fill: { color: C.paleBrand }, bold: true } : {}) } }))]),
+  ];
+  s.addTable(rows, { x: 0.9, y: 1.85, w: 11.5, colW: [5.1, 1.6, 1.6, 1.6, 1.6], fontSize: 14, fontFace: BODY, color: C.ink, border: { type: "solid", pt: 0.75, color: "C9D1D9" }, rowH: 0.33, valign: "middle" });
+  addBullets(s, [
+    ["A 1,024-residue window ", "barely moves attention on the random split; it helps only on the lineage-aware split (AUROC +0.023, AUPRC +0.041)"],
+    ["ESM-2 150M does not help: ", "the CNN gets worse in every column, attention is mixed"],
+    ["Tuning and a longer budget ", "lifted attention by +0.024 AUROC, but no tuned setting reaches presence/absence"],
+  ], { x: 0.9, y: 5.6, w: 11.5, h: 1.45 }, { size: 15, gap: 4 });
+}
+
+// ============ Fair-test checks (unseen variants) ============
+{
+  const s = content("Experimental Results");
+  heading(s, "Proteins never seen in training: do embeddings help there?", 0.7, 1.25, 11.9);
+  const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
+  const ce = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
+  const rows = [
+    [hd("Share of resistant genomes caught at 95% specificity"), hd("Familiar variant", "center", { colspan: 2 }), hd("Novel variant", "center", { colspan: 2 }), hd("Attention minus presence/absence (novel)", "center")],
+    [hd(""), hd("Attention", "center"), hd("Pres./abs.", "center"), hd("Attention", "center"), hd("Pres./abs.", "center"), hd("95% interval", "center")],
+    [{ text: "Random split" }, ce("82%"), ce("90%"), ce("81%"), ce("80%"), ce("+1 point (\u221211 to +14)", { bold: true })],
+    [{ text: "Lineage-aware split" }, ce("72%"), ce("84%"), ce("67%"), ce("67%"), ce("0 points (\u22128 to +8)", { bold: true })],
+  ];
+  s.addTable(rows, { x: 0.9, y: 1.95, w: 11.5, colW: [3.4, 1.35, 1.35, 1.35, 1.35, 2.7], fontSize: 15, fontFace: BODY, color: C.ink, border: { type: "solid", pt: 0.75, color: "C9D1D9" }, rowH: 0.5, valign: "middle" });
+  addBullets(s, [
+    ["Novel: ", "none of the genome\u2019s resistance-gene sequences occurs in training (111 genome-antibiotic pairs in 52 genomes on the random split, 216 in 121 on the lineage-aware split)"],
+    ["Where exact matching has no direct feature, ", "the attention head matches presence/absence but does not beat it"],
+    ["The intervals are wide and include zero, ", "so this is a tie, not evidence that embeddings generalise better to unseen resistance proteins"],
+  ], { x: 0.9, y: 4.6, w: 11.5, h: 2.4 }, { size: 17, gap: 10 });
+}
+
 // ============ 16. Key observations ============
 {
   const s = content("Experimental Results");
@@ -363,7 +411,7 @@ function heading(s, text, x, y, w) {
     ["Embeddings add nothing reliable: ", `gene-content fusion reaches ${FUSE_C["random/exact"].fused_tuned.auroc[0].toFixed(3)} / ${FUSE_C["lineage/exact"].fused_tuned.auroc[0].toFixed(3)}; adding a head does not help`],
     ["Fair-test checks: ", "tuning (+0.024 AUROC), a longer window and ESM-2 150M do not close the gap; on unseen variants heads match, not beat"],
     ["Where attention helps: ", "it ranks aminoglycoside genes at the top; for other drugs the known gene is mid-list"],
-  ], { x: 0.7, y: 1.95, w: 11.9, h: 5.0 }, { size: 18, gap: 10 });
+  ], { x: 0.7, y: 1.95, w: 11.9, h: 5.0 }, { size: 20, gap: 14 });
 }
 
 // ============ 17. Limitations ============
@@ -375,7 +423,7 @@ function heading(s, text, x, y, w) {
     ["Truncation at 512 residues: ", "42% of confident CARD hits are longer, against 19% of all proteins; 1,024 residues and ESM-2 150M tested, no clear gain"],
     ["CARD baselines ", "use homolog models only and miss resistance by point mutation"],
     ["Rare antibiotics: ", "about 17 of 37, including carbapenems, are too rare to average"],
-  ], { x: 0.7, y: 1.6, w: 11.9, h: 5.2 }, { size: 21, gap: 14 });
+  ], { x: 0.7, y: 1.6, w: 11.9, h: 5.2 }, { size: 24, gap: 20 });
 }
 
 // ============ 18. Future work ============
@@ -386,7 +434,7 @@ function heading(s, text, x, y, w) {
     ["Combine ", "embeddings with gene-content features"],
     ["Unseen proteins: ", "a larger stress test (only 111 to 216 qualifying pairs here)"],
     ["Other species ", "in the corpus; a phylogeny-based split"],
-  ], { x: 0.7, y: 1.6, w: 11.9, h: 5.2 }, { size: 22, gap: 18 });
+  ], { x: 0.7, y: 1.6, w: 11.9, h: 5.2 }, { size: 26, gap: 24 });
 }
 
 // ============ 19. Conclusion ============

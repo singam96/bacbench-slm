@@ -12,8 +12,8 @@
 \graphicspath{{../paper/figures/}}
 
 % ---------- placeholders (edit these) ----------
-\newcommand{\confname}{[Conference name]}
-\newcommand{\paperid}{[Paper ID]}
+\newcommand{\confname}{PESCCIMCON 2027}
+\newcommand{\paperid}{Paper ID: 730}
 \newcommand{\sessioninfo}{Session No.\ [\,\,\,]\\Track: [\,\,\,]\\{[Date]}}
 \newcommand{\shorttitle}{Genome-level AMR prediction from protein embeddings}
 
@@ -210,7 +210,7 @@
   \textbf{Pipeline: embed once, then train small heads}
   \vspace{0.2cm}
   \begin{center}
-    \includegraphics[width=0.74\textwidth]{pipeline.pdf}
+    \includegraphics[width=0.82\textwidth]{pipeline.pdf}
   \end{center}
   \begin{itemize}\setlength{\itemsep}{0.25em}\small
     \item ESM-2 35M (frozen, half precision): residue vectors mean-pooled, truncated at 512 residues, one 480-d vector per protein
@@ -287,7 +287,7 @@
         \item Per-antibiotic positive weight $w_j=\mathrm{clip}(N_j^{-}/N_j^{+},1,10)$
         \item AdamW, weight decay 0.01; attention lr $10^{-3}$, CNN lr $3\times10^{-4}$ (chosen on validation)
         \item Batch of 16 genomes; attention and CNN: 60 epochs, tuned; other heads: 30 epochs
-        \item Early stopping on \textbf{validation} macro AUPRC; \textbf{test} scored once
+        \item Early stopping on \textbf{validation} macro AUPRC (patience 8; 10 for the tuned heads); \textbf{test} scored once
       \end{itemize}
     \end{column}
     \begin{column}{0.46\textwidth}
@@ -332,7 +332,7 @@
 \begin{frame}{Experimental Results}
   \framesubtitle{}
   \centering
-  \includegraphics[width=0.96\textwidth]{macro_metrics_v3.pdf}
+  \includegraphics[width=0.96\textwidth]{macro_slide.pdf}
   \begin{flushleft}
   \begin{itemize}\small\setlength{\itemsep}{0.2em}
         \item Tuned attention and CNN are \textbf{close to each other}; both trail the gene-content models
@@ -388,6 +388,63 @@
     \item Fusing a head with a gene-content model \textbf{helps} (+0.014 to +0.023 AUROC over CARD genes alone)
     \item But fusing the \textbf{two gene-content models} helps as much, with no embeddings
     \item Adding a head on top changes AUROC by at most +0.001 and helps in only 15 of 40 comparisons
+  \end{itemize}
+  \end{flushleft}
+\end{frame}
+
+% ============ Fair-test checks: window and encoder ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \centering
+  \textbf{Is the comparison unfair to the embeddings? Longer window, larger encoder}\\[0.2cm]
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Random split} & \multicolumn{2}{c}{Lineage-aware} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Head and encoder (seeds 0 to 2) & AUROC & AUPRC & AUROC & AUPRC \\
+    \midrule
+    Attention, ESM-2 35M, 512 residues & 0.945 & 0.826 & 0.850 & 0.692 \\
+    Attention, ESM-2 35M, 1{,}024 residues & 0.944 & 0.817 & 0.873 & 0.733 \\
+    Attention, ESM-2 150M, 1{,}024 residues & 0.942 & 0.834 & 0.832 & 0.709 \\
+    1D CNN, ESM-2 35M, 512 residues & 0.935 & 0.798 & 0.874 & 0.726 \\
+    1D CNN, ESM-2 35M, 1{,}024 residues & 0.936 & 0.795 & 0.871 & 0.725 \\
+    1D CNN, ESM-2 150M, 1{,}024 residues & 0.923 & 0.765 & 0.852 & 0.710 \\
+    \midrule
+    \textbf{Presence/absence} & \textbf{0.954} & \textbf{0.872} & \textbf{0.890} & \textbf{0.781} \\
+    \textbf{CARD genes} & \textbf{0.951} & \textbf{0.874} & \textbf{0.907} & \textbf{0.819} \\
+    \bottomrule
+  \end{tabular}\\[0.2cm]
+  \begin{flushleft}\footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item A \textbf{1,024-residue window} barely moves attention on the random split; it helps only on the lineage-aware split (AUROC +0.023, AUPRC +0.041)
+    \item \textbf{ESM-2 150M does not help:} the CNN gets worse in every column, attention is mixed
+    \item \textbf{Tuning and a longer budget} lifted attention by +0.024 AUROC, but no tuned setting reaches presence/absence
+  \end{itemize}
+  \end{flushleft}
+\end{frame}
+
+% ============ Fair-test checks: unseen variants ============
+\begin{frame}{Experimental Results}
+  \framesubtitle{}
+  \centering
+  \textbf{Proteins never seen in training: do embeddings help there?}\\[0.3cm]
+  \small
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Resistant genomes caught at 95\% specificity & \multicolumn{2}{c}{Familiar variant} & \multicolumn{2}{c}{Novel variant} & Novel: attention minus P/A \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    & Attention & P/A & Attention & P/A & (95\% interval) \\
+    \midrule
+    Random split & 82\% & 90\% & 81\% & 80\% & \textbf{$+1$ point ($-11$ to $+14$)} \\
+    Lineage-aware split & 72\% & 84\% & 67\% & 67\% & \textbf{0 points ($-8$ to $+8$)} \\
+    \bottomrule
+  \end{tabular}\\[0.3cm]
+  \begin{flushleft}\small
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \textbf{Novel:} none of the genome's resistance-gene sequences occurs in training (111 genome--antibiotic pairs in 52 genomes on the random split, 216 in 121 on the lineage-aware split); P/A = presence/absence
+    \item Where exact matching has no direct feature, the attention head \textbf{matches} presence/absence but does not beat it
+    \item The intervals are wide and include zero: a \textbf{tie}, not evidence that embeddings generalise better to unseen resistance proteins
   \end{itemize}
   \end{flushleft}
 \end{frame}
