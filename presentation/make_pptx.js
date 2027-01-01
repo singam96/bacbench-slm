@@ -1,3 +1,5 @@
+// NOTE: slides.pptx is now the hand-edited master (conference logos, title subtitle, department line, PowerPoint
+// formatting). This script only generates the earlier, plain version of the deck; do not run it over slides.pptx.
 // Builds slides.pptx, the editable twin of slides.tex.
 // Run:  NODE_PATH=<dir with node_modules> node make_pptx.js slides.pptx
 // Figures come from img/*.png (rendered from ../paper/figures/*.pdf).
@@ -355,7 +357,7 @@ function heading(s, text, x, y, w) {
 // ============ Fair-test checks (window, encoder) ============
 {
   const s = content("Experimental Results");
-  heading(s, "Is the comparison unfair to the embeddings? Longer window, larger encoder", 0.7, 1.25, 11.9);
+  heading(s, "Is the Comparison Unfair to the Embeddings? Longer Window, Larger Encoder", 0.7, 1.25, 11.9);
   const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
   const D = [
     ["Attention, ESM-2 35M, 512 residues", "0.945", "0.826", "0.850", "0.692"],
@@ -383,7 +385,7 @@ function heading(s, text, x, y, w) {
 // ============ Fair-test checks (unseen variants) ============
 {
   const s = content("Experimental Results");
-  heading(s, "Proteins never seen in training: do embeddings help there?", 0.7, 1.25, 11.9);
+  heading(s, "Proteins Never Seen in Training: Do Embeddings Help There?", 0.7, 1.25, 11.9);
   const hd = (t, al, o = {}) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: C.brand }, align: al || "left", ...o } });
   const ce = (t, o = {}) => ({ text: t, options: { align: "center", ...o } });
   const rows = [
